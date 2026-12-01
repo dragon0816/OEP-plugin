@@ -1,23 +1,6 @@
-"""The only module that knows the OEP host contract this plugin expects.
+"""OEP 1.1 host adapters for the dashboard worker and manual export reader."""
 
-Two contracts are involved:
-
-- Current host (oep.plugin/v1, contract 1.0.x): the owner runs the page action with an edition export file
-  selected. The worker reads it with the source broker, keeps compiled files in the plugin workspace and
-  hands mapping proposals to the knowledge review flow. No network access, no credentials.
-- Next host (requires OEP host contract >= 1.1.0, not released yet; see host-contract.next.json):
-  * event `knowledge.edition.activated` with {knowledgeBaseId, name, type, editionId, kind, createdAt, cardCount}
-    starts the worker with {"event": {"type": ..., "payload": {...}}};
-  * RPC `knowledge.editions.list` lists editions this plugin may read and `knowledge.cards.list` pages through
-    an edition's cards (operation `knowledge.read`);
-  * credentials referenced by name are injected into the worker environment (operation `credentials.use`);
-  * outbound HTTPS only to the hosts the manifest declares.
-
-The method names, parameters and environment variable naming below are this plugin's proposal. If the host
-change lands with other names, adjust the constants and the three readers here; nothing else imports the
-host directly.
-"""
-
+import base64
 import json
 import os
 import re
@@ -30,11 +13,10 @@ CREDENTIAL_ENV_PREFIX = "OEP_CREDENTIAL_"
 CARD_PAGE_SIZE = 200
 MAX_CARD_PAGES = 100
 EXPORT_FORMAT = "kd.edition-export/v1"
-REQUIRED_HOST_CONTRACT = ">=1.1.0"
 
 
 class HostContractError(RuntimeError):
-    """The running OEP host does not offer a capability from the next host contract."""
+    """A required host response or provisioned credential is unavailable."""
 
 
 class TriggerError(ValueError):
@@ -65,42 +47,26 @@ def parse_trigger(request):
     return {"mode": "manual", "edition": None, "draft": draft, "options": options}
 
 
-def _forbidden(error):
-    return str(error) in ("runtime-forbidden", "operation-failed") or "forbidden" in str(error)
-
-
 def list_editions(call):
-    """Editions this plugin may read (next host contract)."""
-    try:
-        result = call(RPC_LIST_EDITIONS)
-    except Exception as error:  # noqa: BLE001 - BrokerError comes from the injected module
-        if _forbidden(error):
-            raise HostContractError(f"{RPC_LIST_EDITIONS} needs OEP host contract {REQUIRED_HOST_CONTRACT}") from error
-        raise
-    editions = result.get("editions") if isinstance(result, dict) else result
-    return [item for item in editions or [] if isinstance(item, dict)]
+    """Return the active editions readable by this plugin."""
+    return call(RPC_LIST_EDITIONS)["editions"]
 
 
 def read_edition_cards(call, edition_id, page_size=CARD_PAGE_SIZE):
-    """Page through an edition's cards (next host contract)."""
+    """Page through an active edition's cards."""
     cards, cursor = [], None
     for _ in range(MAX_CARD_PAGES):
         params = {"editionId": edition_id, "limit": page_size}
         if cursor:
             params["cursor"] = cursor
-        try:
-            page = call(RPC_LIST_CARDS, **params)
-        except Exception as error:  # noqa: BLE001
-            if _forbidden(error):
-                raise HostContractError(f"{RPC_LIST_CARDS} needs OEP host contract {REQUIRED_HOST_CONTRACT}") from error
-            raise
+        page = call(RPC_LIST_CARDS, **params)
         if not isinstance(page, dict) or not isinstance(page.get("cards"), list):
             raise HostContractError(f"{RPC_LIST_CARDS} returned an unexpected shape")
         cards.extend(page["cards"])
         cursor = page.get("nextCursor")
-        if not cursor:
+        if cursor is None:
             return cards
-    raise HostContractError(f"the edition has more than {MAX_CARD_PAGES * page_size} cards")
+    raise HostContractError(f"the edition exceeded {MAX_CARD_PAGES} card pages")
 
 
 def read_export(data):
@@ -118,24 +84,32 @@ def read_export(data):
 
 
 def credential_env_name(name):
-    if not isinstance(name, str) or not re.fullmatch(r"[a-z][a-z0-9-]{0,62}", name):
+    if not isinstance(name, str) or not re.fullmatch(r"(?!oep-)[a-z][a-z0-9-]{0,62}", name):
         raise ValueError("a credential name is lowercase letters, digits and hyphens")
     return CREDENTIAL_ENV_PREFIX + name.upper().replace("-", "_")
 
 
 def credential(name, environ=None):
-    """Return a credential value that the host injected into the worker environment (next host contract).
+    """Return a credential value that the host injected into the worker environment.
 
     The value never comes from the repository, the manifest, the job input or the plugin workspace.
     """
     environ = os.environ if environ is None else environ
     value = environ.get(credential_env_name(name), "")
     if not value.strip():
-        raise HostContractError(f"credential {name!r} is not available; it needs OEP host contract "
-                                f"{REQUIRED_HOST_CONTRACT} and the owner must grant it")
+        raise HostContractError(f"credential {name!r} is unavailable in the OEP worker environment")
     return value.strip()
 
 
 def has_credential(name, environ=None):
     environ = os.environ if environ is None else environ
     return bool(environ.get(credential_env_name(name), "").strip())
+
+
+def network_request(call, method, url, headers, body=None):
+    """Send an HTTPS request through the worker broker and decode the response body."""
+    params = {"url": url, "method": method, "headers": headers}
+    if body is not None:
+        params["bodyBase64"] = base64.b64encode(body).decode("ascii")
+    result = call("network.request", **params)
+    return result["status"], base64.b64decode(result["bodyBase64"], validate=True)

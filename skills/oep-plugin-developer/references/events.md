@@ -1,9 +1,10 @@
 # Plugin event mailbox
 
-OEP 1.0.15 and later accept an optional top-level `events` list with at most 16 declarations. Each declaration has a unique `type` under the plugin ID, a `description` in `en` and `zh-TW`, an `importance` of `normal` or `important`, and one `handler`.
+OEP 1.0.15 and later accept an optional top-level `events` list with at most 16 declarations. Each declaration has a unique `type`, a `description` in `en` and `zh-TW`, an `importance` of `normal` or `important`, and one `handler`.
 
 | Handler | What OEP does |
 | --- | --- |
+| `{"kind":"worker","worker":"example.hello.greet"}` | Runs a listed worker on `knowledge.edition.activated` (OEP 1.0.37+). |
 | `{"kind":"owner"}` | Shows the event in the workbench. The owner marks it handled or dismisses it. |
 | `{"kind":"assistant","assistantId":"main"}` | Creates a new chat task for the named assistant. |
 | `{"kind":"skill","assistantId":"main","skill":"example-skill"}` | Starts a chat task using a Skill already enabled for that assistant. |
@@ -12,6 +13,8 @@ OEP 1.0.15 and later accept an optional top-level `events` list with at most 16 
 Use `important` for failures or work that needs the owner's confirmation. Important events stay until handled or dismissed. An important assistant, Skill or workflow task waits for the owner to select **Run task**. A normal task can run automatically. Assistant and Skill handlers use the assistant's configured Gateway model. A workflow payload supplies the installed workflow's agent-enabled runtime parameters. File, folder and upload parameters cannot be supplied through an event. Use fixed Workflow values for model prompts, Python requests and coding requests. Bind the event content to the model input or script arguments.
 
 An assistant, Skill or workflow event can declare an optional `effects` list with up to 32 exact effect IDs. The install preview shows this list for the owner's consent. Use `files` or `workbook` for those tools. Workflow and MCP effect IDs are the exact `workflow:<digest>` and `mcp:<digest>` values from the scheduled-task preview on the configured host. If an event requests an operation outside the approved list, the owner can approve it once or deny it in the mailbox. For a portable manifest, omit deployment-specific effect IDs and have the owner review those operations at runtime.
+
+Custom types start with the plugin ID. OEP posts `knowledge.edition.activated` when an edition becomes active. The worker receives `{"event":{"type":"knowledge.edition.activated","payload":{...}}}` with `knowledgeBaseId`, `name`, `type`, `editionId`, `kind`, `createdAt` and `cardCount`.
 
 An active Python worker can call the host through the same scoped connection it already uses.
 

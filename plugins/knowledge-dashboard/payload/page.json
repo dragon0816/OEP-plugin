@@ -1,6 +1,7 @@
 {
   "format": "oep.plugin.page/v1",
-  "paragraphs": ["page.instructions", "page.review", "page.deploy", "page.next"],
+  "settings": true,
+  "paragraphs": ["page.instructions", "page.review", "page.deploy", "page.activation"],
   "actions": [
     {
       "worker": "community.knowledge-dashboard.compile",

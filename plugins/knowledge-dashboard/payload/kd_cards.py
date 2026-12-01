@@ -59,6 +59,7 @@ class CardSet:
 
     def __init__(self):
         self.cards = {kind: {} for kind in CARD_KINDS}
+        self.raw = {kind: {} for kind in CARD_KINDS}
         self.issues = []
         self.ignored = 0
 
@@ -115,6 +116,7 @@ def load_cards(raw_cards, validator):
             result.issues.append(issue("error", "duplicate-id", card_id, f"two {kind} cards use the id {card_id}"))
             continue
         result.cards[kind][card_id] = fields
+        result.raw[kind][card_id] = raw
     return result
 
 

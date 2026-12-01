@@ -13,11 +13,18 @@ function capture() {
   return { lines, io: { out: (line: string) => lines.out.push(line), err: (line: string) => lines.err.push(line) } };
 }
 
+// Recorded with the OEP host packer for these exact SDK template sources.
+const hostDigests = {
+  hello: '2e2e2167ea63d6bdc17c1474d784e037e28da22d530bb3bf792807e4f2c2f297',
+  knowledge: '8dcecdf670a60e890ef69fdf4d69c8c7d678be365ee8e2cdb1931808d6c30b9a',
+};
+
 for (const name of ['hello', 'knowledge'] as const) {
   test(`${name} template packs deterministically with fingerprints for every payload file`, () => {
     const first = packPlugin(templates[name]);
     const second = packPlugin(templates[name]);
     assert.equal(first.digest, second.digest);
+    assert.equal(first.digest, hostDigests[name]);
     assert.ok(first.bytes.equals(second.bytes));
     const entries = readArchive(first.bytes);
     assert.deepEqual([...entries.keys()].at(-1), 'manifest.json');

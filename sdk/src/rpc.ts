@@ -1,8 +1,8 @@
 // The generic host RPC surface of oep.plugin/v1 (OEP `apps/adapter/src/plugins/runtime.ts`).
 // Page host calls go to POST /api/plugins/<id>/runtime with {method, params} and the page grant header.
-// Worker calls go through `oep_plugin.call(method, **params)` over the worker's scoped JSON-RPC 2.0 channel.
+// Worker calls go through `oep_plugin.call(rpc_method, /, **params)` over the worker's scoped JSON-RPC 2.0 channel.
 // `bi.*`, `intake.*` and OCR methods are host-internal and not part of this contract.
-import type { Operation } from './manifest.ts';
+import type { knowledgeEditionActivated, Operation } from './manifest.ts';
 
 export type Caller = 'page' | 'worker';
 export type JobState = 'starting' | 'running' | 'succeeded' | 'failed' | 'cancelled' | 'timed-out';
@@ -25,6 +25,42 @@ export interface SourceInfo { id: string; name: string; sha256: string; confiden
 export interface Draft { id: string; title: string; reviewType: string }
 export interface ReviewStatus { status: string; vault?: string; reviewType: string; [key: string]: unknown }
 
+export interface KnowledgeEdition {
+  knowledgeBaseId: string;
+  name: string;
+  type: 'bi' | 'rag';
+  /** Opaque ID of the active installation of this edition. */
+  editionId: string;
+  kind: 'published' | 'local' | 'imported';
+  createdAt: string;
+  cardCount: number;
+}
+
+export interface PluginEventInput<T extends string = string, P = Record<string, unknown>> {
+  event: { type: T; payload: P };
+}
+
+export type KnowledgeEditionActivatedInput = PluginEventInput<typeof knowledgeEditionActivated, KnowledgeEdition>;
+
+export interface PublishedKnowledgeCard {
+  id: string;
+  type: string;
+  key: string;
+  title: string;
+  version: string;
+  schema: { id: string; version: string };
+  fields: Record<string, unknown>;
+  fieldStates?: Record<string, unknown>;
+  citations: { id: string; sourceId: string; locator: string; sha256: string }[];
+  sources: { id: string; ref: string; version: string; sha256?: string }[];
+  reviewStatus: 'approved' | 'published';
+  dates: { editionCreatedAt: string; createdAt?: string; updatedAt?: string; reviewedAt?: string; date?: string };
+}
+
+export type ReviewEvidence =
+  | { source: string; editionId?: never; cardIds?: never }
+  | { source?: never; editionId: string; cardIds: string[] };
+
 /** Request and response types for each generic method. */
 export interface HostMethods {
   'components.list': {
@@ -43,10 +79,26 @@ export interface HostMethods {
   'progress.emit': { params: { percent: number }; result: null };
   'models.complete': { params: { prompt: string; input?: unknown }; result: { content: string } };
   'drafts.create': { params: { reviewType: string; title: string }; result: Draft };
-  'reviews.propose': { params: { draft: string; source: string; proposal: KnowledgeProposal }; result: { queued: true } };
+  'reviews.propose': { params: { draft: string; proposal: KnowledgeProposal } & ReviewEvidence; result: { queued: true } };
   'reviews.status': { params: { id: string }; result: ReviewStatus };
   'publish.request': { params: { id: string }; result: { status: ReviewStatus; route: '#review' } };
   'event.post': { params: { type: string; payload: Record<string, unknown> }; result: { id: string; state: 'pending' | 'skipped' } };
+  'knowledge.editions.list': { params: Record<string, never>; result: { editions: KnowledgeEdition[] } };
+  'knowledge.cards.list': {
+    params: { editionId: string; limit?: number; cursor?: string };
+    result: { cards: PublishedKnowledgeCard[]; nextCursor: string | null };
+  };
+  'network.request': {
+    params: {
+      url: string;
+      method?: 'GET' | 'HEAD' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+      headers?: Record<string, string>;
+      bodyBase64?: string;
+    };
+    result: { status: number; contentType: string | null; bodyBase64: string };
+  };
+  'settings.read': { params: Record<string, never>; result: { settings: Record<string, unknown> } };
+  'settings.write': { params: { settings: Record<string, unknown> }; result: { settings: Record<string, unknown> } };
 }
 
 export type HostMethod = keyof HostMethods;
@@ -88,11 +140,22 @@ export const hostMethods: Record<HostMethod, MethodRule> = {
   'drafts.create': { callers: ['page', 'worker'], operation: 'review.submit', requires: 'a declared review type',
     limits: 'title ≤ 100 characters; ≤ 2 drafts per job' },
   'reviews.propose': { callers: ['worker'], operation: 'review.submit',
-    requires: 'a draft this plugin created and a source selected for this job', limits: 'proposal ≤ 24,000 bytes; one per job' },
+    requires: 'a draft this plugin created and either a job source or knowledge.read for active edition evidence',
+    limits: 'proposal ≤ 24,000 bytes and 24 proposed cards; one per job; 1–48 unique edition evidence card IDs, ≤ 1 MiB evidence' },
   'reviews.status': { callers: ['page', 'worker'], operation: 'review.submit', requires: 'a review this plugin proposed' },
   'publish.request': { callers: ['page'], operation: 'publish.request', requires: 'review.submit for the status check' },
-  'event.post': { callers: ['worker'], requires: 'the event type declared in manifest events',
+  'event.post': { callers: ['worker'], requires: 'a custom event type declared in manifest events',
     limits: 'JSON object ≤ 8 KiB, ≤ 256 nodes, depth ≤ 6; default 10 per rolling minute' },
+  'knowledge.editions.list': { callers: ['page', 'worker'], operation: 'knowledge.read',
+    requires: 'active editions matching permissions.knowledgeBases when declared' },
+  'knowledge.cards.list': { callers: ['page', 'worker'], operation: 'knowledge.read',
+    requires: 'an active edition matching permissions.knowledgeBases when declared',
+    limits: '1–500 cards per page, default 50; 4 MiB per page, or one card up to 16 MiB' },
+  'network.request': { callers: ['worker'], requires: 'an exact HTTPS hostname in permissions.outboundHosts',
+    limits: '15 s; request body ≤ 8 MiB; response body ≤ 512 KiB; no redirects' },
+  'settings.read': { callers: ['page'], operation: 'data.read', requires: 'a page with settings: true' },
+  'settings.write': { callers: ['page'], operation: 'data.write', requires: 'a page with settings: true',
+    limits: 'JSON object ≤ 128 KiB; recognizable secrets are rejected' },
 };
 
 /** Fixed error codes the host returns (HTTP status for page calls; BrokerError message for workers). */
@@ -115,7 +178,7 @@ export const hostErrors = {
 
 /** Helpers the host injects into a worker as the `oep_plugin` Python module. */
 export const workerHelpers = {
-  call: 'call(method, **params) -> result; raises BrokerError(code)',
+  call: 'call(rpc_method, /, **params) -> result; raises BrokerError(code)',
   progress: 'progress(percent) -> progress.emit',
   read_source: 'read_source(id) -> bytes (sources.read)',
   read_data: 'read_data(path) -> bytes (data.read)',

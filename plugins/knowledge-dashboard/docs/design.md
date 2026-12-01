@@ -33,32 +33,18 @@ edition cards ──► kd_cards (schema check, decode) ──► kd_matching pr
 
 ## Host contract
 
-### Today (oep.plugin/v1, contract 1.0.x)
+The plugin uses contract 1.1.0 in OEP 1.0.37 and later 1.x releases.
 
-| Need | How |
-| --- | --- |
-| Start | Page action with `reviewType`, so OEP creates a draft and runs the worker with the selected file. |
-| Cards | The owner selects an edition export file; the worker reads it with `sources.read`. |
-| Storage | `data.write` to the plugin workspace (`compiled/*.json`, `compiled/state.json`). |
-| Model | `models.complete` through the approved gateway, at most 6 calls per compile (host limit 8). |
-| Review | `reviews.propose` with mapping cards; every field quotes the export file (the compared card IDs). |
-| Deploy | Dry run only. |
+| Need | Manual file | Edition activation |
+| --- | --- | --- |
+| Start | Page action with `reviewType`, selected file and draft title. | OEP dispatches `knowledge.edition.activated` to the declared worker as `{event: {type, payload}}`. |
+| Cards | `sources.read` reads the selected export. | `knowledge.cards.list` pages through the active edition under `knowledge.read`. |
+| Review | `reviews.propose` cites the selected `source`. | The worker creates a draft and submits `reviews.propose` with `editionId`, the compared `cardIds` and quotes from those cards. |
 
-### Next (requires OEP host contract ≥ 1.1.0, proposed)
-
-Listed in `host-contract.next.json` and implemented behind `payload/kd_host.py`:
-
-- **Event** `knowledge.edition.activated` with `{knowledgeBaseId, name, type, editionId, kind, createdAt, cardCount}`; the host starts the declared worker with `{"event": {"type", "payload"}}`.
-- **RPC** `knowledge.editions.list` → `{editions: [...]}` and `knowledge.cards.list {editionId, limit, cursor?}` → `{cards, nextCursor}`, both under a new operation `knowledge.read`.
-- **Credentials** `credentials.use`: the owner grants named credentials; the host injects each as `OEP_CREDENTIAL_<NAME>` (upper case, hyphens as underscores) into the worker environment only.
-- **Outbound hosts** declared in the manifest (`api.cloudflare.com`); everything else stays blocked.
-- **Review evidence** for event runs: the host must accept an edition (or its cards) as the evidence source for `reviews.propose`. Until then event runs store proposals in `proposals/pending.json` and post `community.knowledge-dashboard.mappings-pending`.
-- **Settings**: a way for the owner to edit `config/dashboard.json` (or plugin settings) from OEP.
-
-When the host change lands, adjust the constants and readers in `kd_host.py` if names differ, move the permissions from `host-contract.next.json` into `manifest.json`, raise `oepCompatibility` to the first OEP release with the contract, and update the SDK (`sdk/src/manifest.ts`, the schema, `rpc.ts`) as described in `docs/host-compatibility.md`.
+Both paths save compiled data with `data.write` and can use `models.complete` via the approved gateway. The declarative settings page saves `settings.json` in the plugin workspace. Deployment defaults to a dry run. Live deployment uses `network.request` to `api.cloudflare.com` with named credentials injected by OEP.
 
 ## Limits
 
 - Workspace files are capped at 128 KiB each by the host; larger compiled files are skipped (reported as `tooLarge`) but still deployed.
-- A proposal is capped at 24,000 bytes and one per job; extra mappings are reported as `deferred` and proposed by the next compile.
+- Each job can submit one proposal with up to 24 cards and 24,000 bytes. Edition evidence can cite up to 48 cards and occupy up to 1 MiB. Mappings beyond the limit are reported as `deferred`.
 - The dashboard embeds all data in `data.js`. It is meant for hundreds of cards, not tens of thousands.

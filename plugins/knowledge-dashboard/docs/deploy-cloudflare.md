@@ -3,7 +3,7 @@
 ## 繁體中文摘要
 
 - 儀表板是純靜態網站，部署到 Cloudflare Pages。外掛只用「名稱」引用憑證（`cloudflare-pages-token`、`cloudflare-account-id`），實際的值由 OEP 在執行時放進工作程序的環境，不會出現在程式碼、設定檔或紀錄裡。
-- 實際部署需要 OEP 宿主規則 ≥ 1.1.0（下一版）。在那之前只能做「部署演練」：列出會送出的請求，不連網、不需要憑證。
+- 實際部署由 OEP 1.0.37 以上版本的網路代理處理。部署預設為「演練」，列出會送出的請求，不連網、不需要憑證。
 - 部署前請先在 Cloudflare 建好 Pages 專案，並用 Cloudflare Access 限制只有公司帳號能看（步驟見下方）。沒有設定 Access 的 Pages 網址任何人都能開啟。
 
 ## What gets deployed
@@ -14,7 +14,7 @@
 
 1. **Create the Pages project.** In the Cloudflare dashboard open **Workers & Pages → Create → Pages → Upload assets**, name the project (for example `kd-dashboard`) and upload any placeholder file once. The plugin deploys to this project name.
 2. **Create an API token.** **My Profile → API Tokens → Create Token → Custom token** with the permission **Account → Cloudflare Pages → Edit**, limited to the one account. Do not give it other permissions.
-3. **Store both values in OEP's credential store** (next host contract) under the names `cloudflare-pages-token` and `cloudflare-account-id`, and grant them to this plugin. Never put them in the repository, in `config/dashboard.json` or in a job input.
+3. **Provision the two values in Windows Credential Manager** using the targets `OEP/PLUGIN/cloudflare-pages-token` and `OEP/PLUGIN/cloudflare-account-id`. OEP injects the values into the worker environment at run time.
 
 ## Restrict viewing to company accounts (Cloudflare Access)
 
@@ -29,7 +29,7 @@ Menu names change over time; if a step does not match, search the [Cloudflare do
 
 ## Plugin settings
 
-Settings come from the job input `options`, then `config/dashboard.json` in the plugin workspace, then defaults:
+Open **Settings** on the plugin page and save a JSON object. The worker reads `settings.json`. Job input `options` can override the saved values. For upgrades, the worker reads `config/dashboard.json` until the page first saves settings.
 
 ```json
 {
@@ -41,8 +41,6 @@ Settings come from the job input `options`, then `config/dashboard.json` in the 
     "mode": "dry-run",
     "project": "kd-dashboard",
     "branch": "main",
-    "tokenCredential": "cloudflare-pages-token",
-    "accountCredential": "cloudflare-account-id",
     "allowErrors": false
   }
 }
@@ -57,6 +55,6 @@ Settings come from the job input `options`, then `config/dashboard.json` in the 
 python -B plugins/knowledge-dashboard/tools/kd.py deploy --site .tmp/kd-site --project kd-demo
 ```
 
-prints the five requests a live deploy would send (upload token, check missing assets, upload, upsert hashes, create deployment), with credentials shown only as `<credential name>`. `--live` performs the upload with values from the `OEP_CREDENTIAL_CLOUDFLARE_PAGES_TOKEN` and `OEP_CREDENTIAL_CLOUDFLARE_ACCOUNT_ID` environment variables; use it only on a test project.
+This prints the five planned requests with credential names. To upload from OEP, set `deploy.mode` to `live` on the plugin page and compile a file or activate an edition.
 
-**Not verified yet:** the live upload follows Cloudflare's Direct Upload flow but has only been tested against a fake transport. Asset keys are SHA-256 based where Cloudflare's own CLI uses BLAKE3. Run the first live deploy on a throwaway project and check the result before relying on it.
+Tests simulate the Cloudflare responses through the host RPC. A live Cloudflare Pages upload remains unverified. The plugin derives asset keys from SHA-256, and Cloudflare's CLI uses BLAKE3.

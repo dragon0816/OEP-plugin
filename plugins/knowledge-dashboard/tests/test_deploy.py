@@ -1,8 +1,10 @@
+import base64
 import json
 import unittest
 
 import support
 import kd_deploy
+from oep_plugin_testing import BrokerError, FakeHost
 
 FAKE_CREDENTIAL = "fake-credential-value-for-tests"
 FAKE_ACCOUNT = "0123456789abcdef0123456789abcdef"
@@ -18,19 +20,30 @@ class Recorder:
         self.calls = []
         self.fail_on = fail_on
 
-    def __call__(self, method, url, headers, body=None):
+    def __call__(self, params):
+        method, url, headers = (params[key] for key in ("method", "url", "headers"))
+        body = base64.b64decode(params["bodyBase64"]) if "bodyBase64" in params else None
         self.calls.append({"method": method, "url": url, "headers": headers, "body": body})
         path = url.split("/client/v4", 1)[1]
         if self.fail_on and self.fail_on in path:
-            return 403, {"success": False, "errors": [{"message": f"denied for {headers['Authorization']}"}]}
-        if path.endswith("/upload-token"):
-            return 200, {"success": True, "result": {"jwt": "upload-jwt-value"}}
-        if path == "/pages/assets/check-missing":
-            hashes = json.loads(body)["hashes"]
-            return 200, {"success": True, "result": hashes[1:]}
-        if path.endswith("/deployments"):
-            return 200, {"success": True, "result": {"id": "dep-1", "url": "https://example.invalid/deployment"}}
-        return 200, {"success": True, "result": None}
+            status, data = 403, {"success": False, "errors": [{"message": f"denied for {headers['Authorization']}"}]}
+        else:
+            status = 200
+            if path.endswith("/upload-token"):
+                result = {"jwt": "upload-jwt-value"}
+            elif path == "/pages/assets/check-missing":
+                result = json.loads(body)["hashes"][1:]
+            elif path.endswith("/deployments"):
+                result = {"id": "dep-1", "url": "https://example.invalid/deployment"}
+            else:
+                result = None
+            data = {"success": True, "result": result}
+        return {"status": status, "contentType": "application/json",
+                "bodyBase64": base64.b64encode(json.dumps(data).encode("utf-8")).decode("ascii")}
+
+
+def broker(recorder):
+    return FakeHost.from_manifest(support.ROOT / "manifest.json", network_reply=recorder).call
 
 
 class DeployTest(unittest.TestCase):
@@ -38,7 +51,7 @@ class DeployTest(unittest.TestCase):
         def transport(*args):
             raise AssertionError("dry run must not send requests")
 
-        summary = kd_deploy.deploy(site(), {"project": "kd-demo"}, dry_run=True, environ=ENVIRON, transport=transport)
+        summary = kd_deploy.deploy(site(), {"project": "kd-demo"}, dry_run=True, environ=ENVIRON, call=transport)
         self.assertEqual(summary["mode"], "dry-run")
         self.assertEqual(summary["credentials"], {"cloudflare-pages-token": True, "cloudflare-account-id": True})
         self.assertEqual(len(summary["requests"]), 5)
@@ -54,7 +67,7 @@ class DeployTest(unittest.TestCase):
         recorder = Recorder()
         files = site()
         summary = kd_deploy.deploy(files, {"project": "kd-demo", "branch": "main"}, dry_run=False, environ=ENVIRON,
-                                   transport=recorder)
+                                   call=broker(recorder))
         paths = [(call["method"], call["url"].split("/client/v4", 1)[1]) for call in recorder.calls]
         base = f"/accounts/{FAKE_ACCOUNT}/pages/projects/kd-demo"
         self.assertEqual(paths, [("GET", f"{base}/upload-token"), ("POST", "/pages/assets/check-missing"),
@@ -75,7 +88,7 @@ class DeployTest(unittest.TestCase):
 
     def test_errors_are_redacted(self):
         with self.assertRaises(kd_deploy.DeployError) as caught:
-            kd_deploy.deploy(site(), {"project": "kd-demo"}, dry_run=False, environ=ENVIRON, transport=Recorder("upload-token"))
+            kd_deploy.deploy(site(), {"project": "kd-demo"}, dry_run=False, environ=ENVIRON, call=broker(Recorder("upload-token")))
         message = str(caught.exception)
         self.assertIn("403", message)
         self.assertNotIn(FAKE_CREDENTIAL, message)
@@ -86,19 +99,25 @@ class DeployTest(unittest.TestCase):
         import kd_host
 
         with self.assertRaises(kd_host.HostContractError):
-            kd_deploy.deploy(site(), {"project": "kd-demo"}, dry_run=False, environ={}, transport=Recorder())
+            kd_deploy.deploy(site(), {"project": "kd-demo"}, dry_run=False, environ={}, call=broker(Recorder()))
         bad = dict(ENVIRON, OEP_CREDENTIAL_CLOUDFLARE_ACCOUNT_ID="not-an-account")
         with self.assertRaises(kd_deploy.DeployError):
-            kd_deploy.deploy(site(), {"project": "kd-demo"}, dry_run=False, environ=bad, transport=Recorder())
+            kd_deploy.deploy(site(), {"project": "kd-demo"}, dry_run=False, environ=bad, call=broker(Recorder()))
 
     def test_config_and_hosts_are_checked(self):
         for config in ({"project": "Bad Name"}, {"project": "ok", "branch": "-x"}, {"project": "ok", "tokenCredential": "UPPER"}):
             with self.subTest(config=config), self.assertRaises((kd_deploy.DeployError, ValueError)):
                 kd_deploy.plan(site(), config)
-        with self.assertRaises(kd_deploy.DeployError):
-            kd_deploy.urllib_transport("GET", "https://example.invalid/x", {})
-        with self.assertRaises(kd_deploy.DeployError):
-            kd_deploy.urllib_transport("GET", "http://api.cloudflare.com/client/v4", {})
+        call = broker(Recorder())
+        with self.assertRaisesRegex(BrokerError, "^runtime-forbidden$"):
+            call("network.request", url="https://example.invalid/x", method="GET")
+        with self.assertRaisesRegex(BrokerError, "^runtime-input$"):
+            call("network.request", url="http://api.cloudflare.com/client/v4", method="GET")
+        with self.assertRaisesRegex(BrokerError, "^runtime-input$"):
+            call("network.request", url="https://api.cloudflare.com/client/v4", method="GET", bodyBase64="")
+        with self.assertRaisesRegex(kd_deploy.DeployError, "requires the OEP worker network broker"):
+            kd_deploy.deploy(site(), {"project": "kd-demo"}, dry_run=False, environ=ENVIRON)
+
 
 
 if __name__ == "__main__":

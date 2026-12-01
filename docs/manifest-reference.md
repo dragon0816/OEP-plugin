@@ -23,7 +23,7 @@ The `.oepplugin` archive is a ZIP with `manifest.json` (the source manifest plus
 | `id` | yes | 2–4 dot-separated lowercase segments, each starting with a letter, ≤ 30 characters: `example.hello` |
 | `version` | yes | SemVer 2.0 such as `1.0.0`. A changed archive needs a new version. |
 | `publisher` | yes | Self-declared label, ≤ 160 characters |
-| `oepCompatibility` | yes | SemVer range of OEP releases you tested, such as `>=1.0.15 <2.0.0` |
+| `oepCompatibility` | yes | SemVer range of OEP releases you tested, such as `>=1.0.37 <2.0.0` |
 | `permissions` | yes | See below |
 | `components` | yes | All eight arrays, `[]` when unused; optional `intake` |
 | `name` | no | `{ "zh-TW": "...", "en": "..." }`, each ≤ 160 characters. Default: the ID |
@@ -32,18 +32,21 @@ The `.oepplugin` archive is a ZIP with `manifest.json` (the source manifest plus
 
 Text values are non-blank, without control or invisible format characters. JSON is UTF-8 without a byte order mark, and no object repeats a key. Unknown fields are rejected (including `$schema`).
 
-Component IDs, worker IDs and event types start with the plugin ID and a dot, then lowercase words joined by `.` or `-`: `example.hello.greet`. Component IDs are unique across all arrays.
+Component IDs, worker IDs and custom event types start with the plugin ID and a dot, then lowercase words joined by `.` or `-`: `example.hello.greet`. Component IDs are unique across all arrays.
 
 ## Permissions / 權限
 
 | Field | Values |
 | --- | --- |
-| `operations` | Unique subset of `data.read`, `data.write`, `worker.run`, `review.submit`, `publish.request`, `progress.emit` |
+| `operations` | Unique subset of `data.read`, `data.write`, `worker.run`, `review.submit`, `publish.request`, `progress.emit`, `knowledge.read`, `credentials.use` |
 | `dataScope` | `none` or `plugin-workspace` (needed by `data.*`) |
 | `workers` | Every Python worker ID exactly once. `worker.run` is requested exactly when this list is not empty. |
 | `modelBroker` | `none` or `approved-gateway` |
 | `sourceBroker` | `none` or `approved-sources` |
 | `intakeSources` | Optional subset of `telegram`, `web`, `schedule`, `delegation` |
+| `knowledgeBases` | With `knowledge.read`, up to 32 exact IDs or prefixes ending in `*`. Omit to read every active base. |
+| `credentialNames` | 1–16 unique lowercase names using letters, digits and hyphens, up to 63 characters. Requires `credentials.use` and `worker.run`. The prefix `oep-` is reserved. |
+| `outboundHosts` | 1–32 unique, exact lowercase HTTPS hostnames. Requires `worker.run`. |
 
 What each permission unlocks at run time is in [`sdk/src/rpc.ts`](../sdk/src/rpc.ts) (`hostMethods`) and the Skill's [permissions reference](../skills/oep-plugin-developer/references/permissions.md).
 
@@ -70,9 +73,11 @@ Each array holds at most 32 entries. Entry paths must name a file under `payload
 
 Up to 16 paragraph keys and 8 actions. Only pages have actions. An action names a listed worker and optionally a declared `panel` and `reviewType`. Each locale catalog is a JSON object with exactly the view's title key, paragraph keys and action label keys (≤ 2000 characters each). Keys are lowercase words joined by `.` or `-`. A `sourceBroker: approved-sources` plugin gets a file selector; a `reviewType` action adds a draft-title field and passes `{"draft": "<id>"}` to the worker.
 
+On OEP 1.0.37 and later 1.x releases, a page with `settings: true`, `data.read` and `data.write` displays the JSON settings editor. It uses `settings.read` and `settings.write`; workers read the resulting `settings.json` with `data.read`. Keep credentials in OEP's credential store.
+
 ### Data schemas and review types / 資料格式與審核類型
 
-`drafts.create` installs the schema's `fields` (≤ 100 unique keys) for a new draft in OEP's knowledge review store. The worker proposes cards whose `fields` use those keys, with a verbatim `quote` from the selected source for each value. Keep schema IDs, versions and bytes unchanged across upgrades: OEP refuses an upgrade that changes a declared data contract (`migration-unsupported`).
+`drafts.create` installs the schema's `fields` (≤ 100 unique keys) for a new draft in OEP's knowledge review store. The worker proposes cards whose `fields` use those keys, with a verbatim `quote` for each value. Submit either an owner-selected `source` or `editionId` and 1–48 unique `cardIds` from an active edition. Edition evidence requires `knowledge.read`. Keep schema IDs, versions and bytes unchanged across upgrades: OEP refuses an upgrade that changes a declared data contract (`migration-unsupported`).
 
 ### Events / 事件
 
@@ -81,7 +86,9 @@ Up to 16 paragraph keys and 8 actions. Only pages have actions. An action names 
   "handler": { "kind": "owner" } }
 ```
 
-`importance` is `normal` or `important`. `handler` is one of `{"kind":"owner"}`, `{"kind":"assistant","assistantId":"main"}`, `{"kind":"skill","assistantId":"main","skill":"example-skill"}`, `{"kind":"workflow","assistantId":"main","workflow":"namespace/name@1.0.0"}`. Optional `effects` (≤ 32, not for owner handlers): `files`, `workbook`, `workflow:<sha256>`, `mcp:<sha256>`. Types are unique. A worker posts a JSON object ≤ 8 KiB with `post_event`.
+`importance` is `normal` or `important`. `handler` is one of `{"kind":"owner"}`, `{"kind":"assistant","assistantId":"main"}`, `{"kind":"skill","assistantId":"main","skill":"example-skill"}`, `{"kind":"workflow","assistantId":"main","workflow":"namespace/name@1.0.0"}`. Assistant, Skill and workflow handlers can declare up to 32 effects: `files`, `workbook`, `workflow:<sha256>`, `mcp:<sha256>`. Types are unique. A worker posts a JSON object ≤ 8 KiB with `post_event`.
+
+To run on an active knowledge edition, declare the host event `knowledge.edition.activated` with `{"kind":"worker","worker":"example.hello.greet"}`. Name a worker in `permissions.workers`. The worker receives `{"event":{"type":"knowledge.edition.activated","payload":{...}}}`. Only OEP posts this event.
 
 ### Intake rules / 收件規則
 

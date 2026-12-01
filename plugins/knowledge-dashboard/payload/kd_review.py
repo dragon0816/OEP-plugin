@@ -4,9 +4,8 @@ Each proposal becomes a mapping card (fields listed in review-schema.json, cardT
 reviewStatus "proposed"). The reviewer sets reviewStatus to confirmed, overridden (with a reason) or rejected
 before publishing. The next compile reads the published mapping cards and they win over computed matches.
 
-The current host stages a proposal only when every field value has a verbatim quote from the source the
-job read. For mapping cards the evidence is the compared cards themselves, so each quote is the value when
-it appears in the edition export, otherwise the requirement or product ID it was computed from.
+The host verifies a verbatim quote for every field. Edition-backed proposals cite IDs in the
+selected requirement and product cards. File-backed proposals quote the selected export.
 """
 
 import datetime
@@ -15,8 +14,10 @@ import json
 import re
 
 MAX_PROPOSAL_BYTES = 24_000
+MAX_PROPOSAL_CARDS = 24
+# Leave room for the host's edition metadata line and JSON serialization differences.
+MAX_EVIDENCE_BYTES = 1024 * 1024 - 4096
 MAX_BASIS_CHARS = 600
-FIELDS = ("cardType", "id", "requirement", "product", "verdict", "basis", "reviewStatus", "judgedBy", "date", "reason")
 
 
 def mapping_id(requirement, product):
@@ -36,8 +37,10 @@ def _quote(value, fallbacks, source_text):
     return None
 
 
-def proposal_card(match, source_text, today):
+def proposal_card(match, source_text, today, *, edition=False):
     evidence = (match["requirement"], match["product"])
+    if edition:
+        evidence = tuple(json.dumps(identifier) for identifier in evidence)
     basis = match["basis"]
     if match.get("modelReason"):
         basis = f"{basis}. Model: {match['modelReason']}"
@@ -53,10 +56,12 @@ def proposal_card(match, source_text, today):
         "reviewStatus": "proposed",
         "judgedBy": match["judgedBy"],
         "date": today,
+        "reason": "Pending owner review",
     }
     fields = {}
     for key, value in values.items():
-        quote = _quote(value, evidence if key != "product" else (match["product"],), source_text)
+        fallbacks = evidence if key != "product" else evidence[1:]
+        quote = _quote(None if edition else value, fallbacks, source_text)
         if quote is None:
             return None
         fields[key] = {"value": value, "quote": quote}
@@ -67,21 +72,36 @@ def _size(cards):
     return len(json.dumps({"cards": cards}, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
 
 
-def build_proposal(matches, source_text, today=None):
-    """Return (proposal or None, {"cards", "skipped", "deferred"})."""
+def build_proposal(matches, source_text, today=None, *, cards=None):
+    """Return a proposal, its stats and the IDs to submit as edition evidence."""
     today = today or datetime.date.today().isoformat()
     ordered = sorted(matches, key=lambda match: (match["verdict"] != "full", match["key"]))
-    cards, skipped = [], 0
+    proposals, evidence, size = [], {}, 0
+    skipped = deferred = 0
     for match in ordered:
-        card = proposal_card(match, source_text, today)
+        needed = {}
+        if cards is not None:
+            requirement = cards.raw["requirement"][match["requirement"]]
+            product = cards.raw["product"][match["product"]]
+            if not requirement.get("id") or not product.get("id"):
+                skipped += 1
+                continue
+            needed = {card["id"]: json.dumps(card, ensure_ascii=False, separators=(",", ":"))
+                      for card in (requirement, product)}
+            source_text = "\n".join(needed.values())
+        card = proposal_card(match, source_text, today, edition=cards is not None)
         if card is None:
             skipped += 1
             continue
-        cards.append(card)
-    total = len(cards)
-    while cards and _size(cards) > MAX_PROPOSAL_BYTES:
-        cards.pop()
-    stats = {"cards": len(cards), "skipped": skipped, "deferred": total - len(cards)}
-    if not cards:
-        return None, stats
-    return (cards[0] if len(cards) == 1 else {"cards": cards}), stats
+        new_evidence = {identifier: line for identifier, line in needed.items() if identifier not in evidence}
+        added_bytes = sum(len(line.encode("utf-8")) + 1 for line in new_evidence.values())
+        if (len(proposals) == MAX_PROPOSAL_CARDS or _size([*proposals, card]) > MAX_PROPOSAL_BYTES or
+                size + added_bytes > MAX_EVIDENCE_BYTES):
+            deferred += 1
+            continue
+        proposals.append(card)
+        evidence.update(new_evidence)
+        size += added_bytes
+    stats = {"cards": len(proposals), "skipped": skipped, "deferred": deferred}
+    proposal = proposals[0] if len(proposals) == 1 else {"cards": proposals} if proposals else None
+    return proposal, stats, list(evidence)

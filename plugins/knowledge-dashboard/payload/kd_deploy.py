@@ -5,8 +5,7 @@ Their values come from the worker environment that the OEP host fills in (see kd
 never read from the repository, the manifest, the job input or the plugin workspace, and never logged.
 
 Dry-run mode (the default) builds the full request plan without network access or credential values, so tests
-and owners can see exactly what a live deploy would send. Live mode talks only to the hosts in ALLOWED_HOSTS,
-which must equal the outbound hosts declared in host-contract.next.json.
+and owners can see exactly what a live deploy would send. Live mode sends every request through the OEP network broker using the outbound host in manifest.json.
 
 Live upload follows the Pages Direct Upload flow (upload token, check missing assets, upload, upsert hashes,
 create deployment). Asset keys are content hashes; this module uses SHA-256 where the official CLI uses BLAKE3.
@@ -17,9 +16,7 @@ import base64
 import hashlib
 import json
 import re
-import urllib.error
 import urllib.parse
-import urllib.request
 import uuid
 
 import kd_host
@@ -73,6 +70,8 @@ def check_config(config):
     account_name = config.get("accountCredential", DEFAULT_ACCOUNT_CREDENTIAL)
     for name in (token_name, account_name):
         kd_host.credential_env_name(name)
+    if (token_name, account_name) != (DEFAULT_TOKEN_CREDENTIAL, DEFAULT_ACCOUNT_CREDENTIAL):
+        raise DeployError("use the Cloudflare credential names declared in the plugin manifest")
     return {"project": project, "branch": branch, "tokenCredential": token_name, "accountCredential": account_name}
 
 
@@ -111,23 +110,6 @@ def _host_allowed(url):
     return parsed.scheme == "https" and parsed.hostname in ALLOWED_HOSTS and parsed.port in (None, 443)
 
 
-def urllib_transport(method, url, headers, body=None, timeout=30):
-    if not _host_allowed(url):
-        raise DeployError(f"outbound host not allowed: {urllib.parse.urlsplit(url).hostname}")
-    request = urllib.request.Request(url, data=body, method=method, headers=headers)
-    try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:  # noqa: S310 - host checked above
-            return response.status, json.loads(response.read().decode("utf-8") or "{}")
-    except urllib.error.HTTPError as error:
-        try:
-            payload = json.loads(error.read().decode("utf-8") or "{}")
-        except ValueError:
-            payload = {}
-        return error.code, payload
-    except urllib.error.URLError as error:
-        raise DeployError(f"cannot reach {urllib.parse.urlsplit(url).hostname}: {error.reason}") from error
-
-
 def _multipart(fields):
     boundary = "kd-" + uuid.uuid4().hex
     chunks = []
@@ -142,8 +124,8 @@ def _multipart(fields):
 
 
 class _Session:
-    def __init__(self, transport, secrets):
-        self.transport = transport
+    def __init__(self, broker_call, secrets):
+        self.broker_call = broker_call
         self.secrets = [secret for secret in secrets if secret]
 
     def redact(self, message):
@@ -161,8 +143,12 @@ class _Session:
             headers["Content-Type"] = "application/json"
         elif content:
             headers["Content-Type"] = content
-        status, data = self.transport(method, url, headers, body)
-        if status >= 400 or not isinstance(data, dict) or data.get("success") is False:
+        status, response = kd_host.network_request(self.broker_call, method, url, headers, body)
+        try:
+            data = json.loads(response)
+        except (UnicodeDecodeError, ValueError):
+            data = None
+        if not 200 <= status < 300 or not isinstance(data, dict) or data.get("success") is False:
             errors = data.get("errors") if isinstance(data, dict) else None
             detail = "; ".join(str(item.get("message", item)) for item in errors or [] if isinstance(item, dict)) or "no detail"
             path = urllib.parse.urlsplit(url).path
@@ -170,7 +156,7 @@ class _Session:
         return data.get("result")
 
 
-def deploy(site, config, dry_run=True, environ=None, transport=None):
+def deploy(site, config, dry_run=True, environ=None, call=None):
     """Deploy `site` ({path: bytes}). Returns a summary without credential values."""
     described = plan(site, config)
     config = described["config"]
@@ -182,11 +168,13 @@ def deploy(site, config, dry_run=True, environ=None, transport=None):
         summary["requests"] = described["requests"]
         summary["manifest"] = described["manifest"]
         return summary
+    if call is None:
+        raise DeployError("live deployment requires the OEP worker network broker")
     token = kd_host.credential(config["tokenCredential"], environ)
     account = kd_host.credential(config["accountCredential"], environ)
     if not ACCOUNT.match(account):
         raise DeployError(f"credential {config['accountCredential']!r} is not a Cloudflare account ID")
-    session = _Session(transport or urllib_transport, [token, account])
+    session = _Session(call, [token, account])
     project = urllib.parse.quote(config["project"], safe="")
     base = f"{API_BASE}/accounts/{account}/pages/projects/{project}"
     upload = session.call("GET", f"{base}/upload-token", token) or {}

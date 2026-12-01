@@ -1,8 +1,8 @@
 {
   "page.title": "Knowledge Dashboard",
-  "page.instructions": "Choose an edition export file (kd.edition-export/v1 JSON) and enter a draft title, then compile. The plugin checks the cards, matches measurement requirements to products with the matching Skills, and builds the architecture map, company, product, gap and change views.",
+  "page.instructions": "To compile manually, select a kd.edition-export/v1 JSON file, enter a draft title and choose Compile dashboard.",
   "page.review": "New or changed product mappings go to the draft for review. Set each mapping to confirmed, overridden (with a reason) or rejected before you publish. Reviewed mappings win in the next compile.",
-  "page.deploy": "This release makes a deploy dry run and keeps the compiled files in the plugin workspace.",
-  "page.next": "Automatic compiles on a new knowledge edition and live Cloudflare Pages deploys need OEP host contract 1.1.0 or later.",
-  "action.compile": "Compile dashboard"
+  "page.deploy": "Deployments default to a dry run. Use Settings to select knowledge bases, configure the project and enable live Cloudflare Pages uploads.",
+  "action.compile": "Compile dashboard",
+  "page.activation": "The worker also compiles when a knowledge edition becomes active."
 }

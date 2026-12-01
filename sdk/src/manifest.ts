@@ -8,14 +8,16 @@ export const intakeFormat = 'oep.plugin.intake/v1';
 
 export const locales = ['zh-TW', 'en'] as const;
 export const categories = ['knowledge-building', 'workflow-automation', 'channels', 'dashboard', 'tools'] as const;
-export const operations = ['data.read', 'data.write', 'worker.run', 'review.submit', 'publish.request', 'progress.emit'] as const;
+export const operations = ['data.read', 'data.write', 'worker.run', 'review.submit', 'publish.request', 'progress.emit',
+  'knowledge.read', 'credentials.use'] as const;
 export const dataScopes = ['none', 'plugin-workspace'] as const;
 export const modelBrokers = ['none', 'approved-gateway'] as const;
 export const sourceBrokers = ['none', 'approved-sources'] as const;
 export const intakeSources = ['telegram', 'web', 'schedule', 'delegation'] as const;
 export const intakeKinds = ['url', 'file', 'text'] as const;
 export const eventImportance = ['normal', 'important'] as const;
-export const handlerKinds = ['owner', 'assistant', 'skill', 'workflow'] as const;
+export const handlerKinds = ['owner', 'assistant', 'skill', 'workflow', 'worker'] as const;
+export const knowledgeEditionActivated = 'knowledge.edition.activated';
 export const componentArrays = ['skills', 'workflows', 'pythonWorkers', 'dataSchemas', 'pages', 'panels', 'reviewTypes', 'collections'] as const;
 
 export type Locale = typeof locales[number];
@@ -31,6 +33,7 @@ export type EventImportance = typeof eventImportance[number];
 
 export type EventHandler =
   | { kind: 'owner' }
+  | { kind: 'worker'; worker: string }
   | { kind: 'assistant'; assistantId: string }
   | { kind: 'skill'; assistantId: string; skill: string }
   | { kind: 'workflow'; assistantId: string; workflow: string };
@@ -42,12 +45,12 @@ export type IntakeSelector =
   | { type: 'schedule' };
 
 export interface EventDeclaration {
-  /** `<plugin id>.<name>` */
+  /** `<plugin id>.<name>` or the host's `knowledge.edition.activated`. */
   type: string;
   description: Localized;
   importance: EventImportance;
   handler: EventHandler;
-  /** Exact effect IDs: `files`, `workbook`, `workflow:<sha256>` or `mcp:<sha256>`. Not allowed for an owner handler. */
+  /** Exact effect IDs: `files`, `workbook`, `workflow:<sha256>` or `mcp:<sha256>`. Only for assistant, skill and workflow handlers. */
   effects?: string[];
 }
 
@@ -59,6 +62,12 @@ export interface Permissions {
   modelBroker: ModelBroker;
   sourceBroker: SourceBroker;
   intakeSources?: IntakeSource[];
+  /** Exact knowledge base IDs or trailing-* prefixes. Omit to allow every active base. */
+  knowledgeBases?: string[];
+  /** Names provisioned by the owner and injected as OEP_CREDENTIAL_<UPPER_SNAKE_NAME>. */
+  credentialNames?: string[];
+  /** Exact lowercase HTTPS hostnames for the worker network broker. */
+  outboundHosts?: string[];
 }
 
 export interface EntryComponent { id: string; version: string; entry: string }
@@ -154,6 +163,8 @@ export interface PageSource {
   format: typeof pageFormat;
   /** Up to 16 message keys. */
   paragraphs: string[];
+  /** Pages only. Requires data.read and data.write. */
+  settings?: true;
   /** Pages only, up to 8. */
   actions?: { worker: string; labelKey: string; panel?: string; reviewType?: string }[];
 }
@@ -168,5 +179,6 @@ export interface View {
   id: string;
   title: Localized;
   paragraphs: Localized[];
+  settings?: true;
   actions?: { worker: string; label: Localized; panel?: string; reviewType?: string }[];
 }

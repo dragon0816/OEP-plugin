@@ -3,9 +3,9 @@ import unittest
 
 import support  # noqa: F401 - sets sys.path
 import kd_host
-from oep_plugin_testing import BrokerError
+from oep_plugin_testing import BrokerError, FakeHost
 
-PAYLOAD = {"knowledgeBaseId": "kb-1", "name": "Demo", "type": "wiki", "editionId": "ed-1", "kind": "publication",
+PAYLOAD = {"knowledgeBaseId": "kb-1", "name": "Demo", "type": "bi", "editionId": "ed-1", "kind": "published",
            "createdAt": "2026-12-01T09:00:00Z", "cardCount": 3}
 
 
@@ -37,14 +37,43 @@ class CardsTest(unittest.TestCase):
         self.assertEqual(kd_host.read_edition_cards(call, "ed-1", page_size=2), [1, 2, 3])
         self.assertEqual(seen[0], ("knowledge.cards.list", {"editionId": "ed-1", "limit": 2}))
 
-    def test_forbidden_means_older_host(self):
-        def call(method, **params):
-            raise BrokerError("runtime-forbidden")
+    def test_scope_and_cursor_revalidated_by_fake_host(self):
+        edition_id = "a" * 64
+        other_id = "b" * 64
+        host = FakeHost.from_manifest(support.ROOT / "manifest.json", editions=[
+            {"edition": dict(PAYLOAD, knowledgeBaseId="demo-1", editionId=edition_id),
+             "cards": [{"id": "card-a"}, {"id": "card-b"}]},
+            {"edition": dict(PAYLOAD, knowledgeBaseId="other-1", editionId=other_id), "cards": []},
+        ])
+        host.permissions["knowledgeBases"] = ["demo-*"]
+        self.assertEqual([entry["editionId"] for entry in kd_host.list_editions(host.call)], [edition_id])
+        self.assertEqual(kd_host.read_edition_cards(host.call, edition_id, page_size=1), [{"id": "card-a"}, {"id": "card-b"}])
+        self.assertEqual(host.calls[-1][1]["cursor"], edition_id + ".1")
+        with self.assertRaisesRegex(BrokerError, "^runtime-forbidden$"):
+            kd_host.read_edition_cards(host.call, other_id)
+        with self.assertRaisesRegex(BrokerError, "^runtime-input$"):
+            host.call("knowledge.cards.list", editionId=edition_id, cursor=other_id + ".1")
+        host.permissions["operations"].remove("knowledge.read")
+        with self.assertRaisesRegex(BrokerError, "^runtime-forbidden$"):
+            kd_host.list_editions(host.call)
 
-        with self.assertRaises(kd_host.HostContractError):
-            kd_host.read_edition_cards(call, "ed-1")
-        with self.assertRaises(kd_host.HostContractError):
-            kd_host.list_editions(call)
+    def test_settings_are_page_only_and_reject_secrets(self):
+        host = FakeHost.from_manifest(support.ROOT / "manifest.json")
+        page = "community.knowledge-dashboard.page"
+        with self.assertRaisesRegex(BrokerError, "^runtime-forbidden$"):
+            host.call("settings.read")
+        with self.assertRaisesRegex(BrokerError, "^runtime-forbidden$"):
+            host.page_call("unknown", "settings.read")
+        with self.assertRaisesRegex(BrokerError, "^runtime-input$"):
+            host.page_call(page, "settings.write", settings={"deploy": {"password": "synthetic"}})
+        with self.assertRaisesRegex(BrokerError, "^runtime-input$"):
+            host.page_call(page, "settings.write", settings={"description": "Bearer synthetic"})
+        self.assertEqual(host.call(method="knowledge.editions.list"), {"editions": []})
+
+    def test_worker_cannot_post_host_activation(self):
+        host = FakeHost.from_manifest(support.ROOT / "manifest.json")
+        with self.assertRaisesRegex(BrokerError, "^event-undeclared$"):
+            host.call("event.post", type=kd_host.EVENT_EDITION_ACTIVATED, payload=PAYLOAD)
 
     def test_export_files(self):
         edition, cards = kd_host.read_export(json.dumps({"edition": PAYLOAD, "cards": [{"id": "c"}]}).encode("utf-8"))

@@ -1,13 +1,13 @@
 """Knowledge dashboard worker: compile an edition into dashboard data, propose mappings, deploy.
 
 Triggers (see kd_host.py):
-- Manual (current host): the owner runs the page action with an edition export file selected and a draft title.
+- Manual file: the owner runs the page action with an edition export file selected and a draft title.
   The worker compiles, keeps the results in the plugin workspace, proposes new or changed mappings to the
   draft for review and makes a deploy dry run.
-- Event (requires OEP host contract >= 1.1.0): `knowledge.edition.activated` starts the worker; it reads the
-  edition's cards through the host and can deploy live with credentials the owner granted by name.
+- Event: `knowledge.edition.activated` starts the worker. It reads the active edition's cards, proposes
+  mappings for review and can deploy through the host network broker.
 
-Settings come from the job input `options`, then the plugin workspace file config/dashboard.json, then defaults.
+Settings come from the job input `options` and the plugin page's settings.json.
 """
 
 import datetime
@@ -29,7 +29,9 @@ PLUGIN = "community.knowledge-dashboard"
 EVENT_COMPILED = f"{PLUGIN}.compiled"
 EVENT_PENDING = f"{PLUGIN}.mappings-pending"
 EVENT_INVALID = f"{PLUGIN}.validation-failed"
-SETTINGS_PATH = "config/dashboard.json"
+REVIEW_TYPE = f"{PLUGIN}.mapping-review"
+SETTINGS_PATH = "settings.json"
+LEGACY_SETTINGS_PATH = "config/dashboard.json"
 STATE_PATH = "compiled/state.json"
 MAX_DATA_BYTES = 128 * 1024
 DEFAULTS = {"knowledgeBaseIds": [], "staleAfterDays": 365, "model": True, "maxModelCalls": 6,
@@ -44,9 +46,14 @@ def _read_json(read_data, path):
 
 
 def settings(options, read_data):
-    stored = _read_json(read_data, SETTINGS_PATH) or {}
+    stored = _read_json(read_data, SETTINGS_PATH)
+    if stored is None:
+        stored = _read_json(read_data, LEGACY_SETTINGS_PATH)
+    stored = stored or {}
+    if not isinstance(stored, dict) or not isinstance(stored.get("deploy", {}), dict):
+        raise ValueError("dashboard settings and deploy must be JSON objects")
     merged = {**DEFAULTS, **{key: value for key, value in stored.items() if key in DEFAULTS}}
-    merged["deploy"] = {**DEFAULTS["deploy"], **(stored.get("deploy") or {})}
+    merged["deploy"] = {**DEFAULTS["deploy"], **stored.get("deploy", {})}
     for key, value in (options or {}).items():
         if key == "deploy" and isinstance(value, dict):
             merged["deploy"] = {**merged["deploy"], **value}
@@ -54,13 +61,16 @@ def settings(options, read_data):
             merged["deploy"]["mode"] = value
         elif key in DEFAULTS and key != "deploy":
             merged[key] = value
+    allowed = merged["knowledgeBaseIds"]
+    if not isinstance(allowed, list) or not all(isinstance(item, str) and item for item in allowed):
+        raise ValueError("knowledgeBaseIds must be a list of knowledge base IDs")
     if merged["deploy"].get("mode") not in ("off", "dry-run", "live"):
         raise ValueError("deploy.mode must be off, dry-run or live")
     return merged
 
 
 def run(request):
-    from oep_plugin import call, post_event, progress, read_data, read_source, write_data
+    from oep_plugin import BrokerError, call, post_event, progress, read_data, read_source, write_data
 
     trigger = kd_host.parse_trigger(request)
     config = settings(trigger["options"], read_data)
@@ -113,10 +123,19 @@ def run(request):
 
     review = {"proposed": 0, "deferred": 0, "skipped": 0, "pending": len(compiled["proposals"])}
     if compiled["proposals"]:
-        if trigger["draft"] and source is not None:
-            proposal, stats = kd_review.build_proposal(compiled["proposals"], source_text, as_of[:10])
+        draft = trigger["draft"]
+        if source is None or draft:
+            proposal, stats, card_ids = kd_review.build_proposal(
+                compiled["proposals"], source_text, as_of[:10], cards=result["cards"] if source is None else None)
             if proposal is not None:
-                call("reviews.propose", draft=trigger["draft"], source=source["id"], proposal=proposal)
+                if source is None:
+                    edition_id = edition["editionId"]
+                    if not draft:
+                        draft = call("drafts.create", reviewType=REVIEW_TYPE,
+                                     title=f"Dashboard mappings {as_of[:10]} ({edition_id[:12]})")["id"]
+                    call("reviews.propose", draft=draft, editionId=edition_id, cardIds=card_ids, proposal=proposal)
+                else:
+                    call("reviews.propose", draft=draft, source=source["id"], proposal=proposal)
             review = {"proposed": stats["cards"], "deferred": stats["deferred"], "skipped": stats["skipped"], "pending": 0}
         else:
             keys = [match["key"] for match in compiled["proposals"]]
@@ -132,11 +151,11 @@ def run(request):
             deployment = {"mode": mode, "error": "validation errors block a live deploy"}
         else:
             try:
-                summary = kd_deploy.deploy(result["site"], deploy_config, dry_run=(mode != "live"))
+                summary = kd_deploy.deploy(result["site"], deploy_config, dry_run=(mode != "live"), call=call)
                 deployment = {key: summary[key] for key in ("mode", "project", "branch", "files", "bytes", "credentials")}
                 if mode == "live":
                     deployment.update({"url": summary.get("url"), "deployment": summary.get("deployment")})
-            except (kd_deploy.DeployError, kd_host.HostContractError) as error:
+            except (BrokerError, kd_deploy.DeployError, kd_host.HostContractError) as error:
                 deployment = {"mode": mode, "error": str(error)}
     progress(90)
 

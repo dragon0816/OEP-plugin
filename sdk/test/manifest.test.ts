@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
+import { knowledgeEditionActivated } from '../src/manifest.ts';
 import { checkManifestSchema } from '../src/json-schema.ts';
 import { collectSource, packPlugin } from '../src/pack.ts';
 import { PluginError } from '../src/zip.ts';
@@ -18,6 +19,8 @@ type Case = {
   reason?: RegExp;
 };
 
+const enableSettings = { 'payload/page.json': readFileSync(join(templates.hello, 'payload', 'page.json'), 'utf8')
+  .replace('"paragraphs":', '"settings": true, "paragraphs":') };
 const bad = 'x'.repeat(161);
 const invalid: Case[] = [
   { name: 'wrong format', edit: m => { m.format = 'oep.plugin/v2'; }, schema: true, reason: /format/ },
@@ -39,6 +42,41 @@ const invalid: Case[] = [
   { name: 'repeated operation', edit: m => { m.permissions.operations.push('worker.run'); }, schema: true },
   { name: 'data operation without plugin-workspace', edit: m => { m.permissions.operations.push('data.read'); }, schema: false,
     reason: /dataScope/ },
+  { name: 'knowledge scope without permission', edit: m => { m.permissions.knowledgeBases = ['*']; },
+    schema: false, reason: /knowledge.read/ },
+  { name: 'knowledge scope with an interior wildcard', edit: m => {
+    m.permissions.operations.push('knowledge.read'); m.permissions.knowledgeBases = ['demo-*-suffix'];
+  }, schema: true, reason: /knowledgeBases/ },
+  { name: 'empty knowledge scope', edit: m => {
+    m.permissions.operations.push('knowledge.read'); m.permissions.knowledgeBases = [];
+  }, schema: true },
+  { name: 'credentials without names', edit: m => { m.permissions.operations.push('credentials.use'); },
+    schema: false, reason: /credentialNames/ },
+  { name: 'credential names without permission', edit: m => { m.permissions.credentialNames = ['synthetic-deploy']; },
+    schema: false, reason: /credentials.use/ },
+  { name: 'host-reserved credential name', edit: m => {
+    m.permissions.operations.push('credentials.use'); m.permissions.credentialNames = ['oep-synthetic'];
+  }, schema: true, reason: /credentialNames/ },
+  { name: 'wildcard outbound hostname', edit: m => { m.permissions.outboundHosts = ['*.example.invalid']; },
+    schema: true, reason: /outboundHosts/ },
+  { name: 'outbound hostname without worker permission', edit: m => {
+    m.permissions.operations = []; m.permissions.outboundHosts = ['example.invalid'];
+  }, schema: false, reason: /worker.run/ },
+  { name: 'activation worker missing from permissions', edit: m => {
+    m.events[0].type = knowledgeEditionActivated; m.events[0].handler = { kind: 'worker', worker: 'example.hello.other' };
+  }, schema: false, reason: /permissions.workers/ },
+  { name: 'custom event with a worker handler', edit: m => {
+    m.events[0].handler = { kind: 'worker', worker: m.permissions.workers[0] };
+  }, schema: false, reason: /only for/ },
+  { name: 'activation worker with effects', edit: m => {
+    m.events[0].type = knowledgeEditionActivated; m.events[0].handler = { kind: 'worker', worker: m.permissions.workers[0] };
+    m.events[0].effects = ['files'];
+  }, schema: false, reason: /worker handler/ },
+  { name: 'settings without data permissions', files: enableSettings, schema: false, reason: /settings/ },
+  { name: 'settings on a panel', files: enableSettings, edit: m => {
+    m.permissions.dataScope = 'plugin-workspace'; m.permissions.operations.push('data.read', 'data.write');
+    m.components.panels.push(m.components.pages.pop());
+  }, schema: false, reason: /settings/ },
   { name: 'unknown model broker', edit: m => { m.permissions.modelBroker = 'any'; }, schema: true },
   { name: 'worker.run without workers', edit: m => { m.permissions.workers = []; }, schema: false, reason: /worker/ },
   { name: 'worker not listed in permissions', edit: m => {
@@ -99,6 +137,15 @@ const invalid: Case[] = [
 ];
 
 const valid: Case[] = [
+  { name: 'activation worker, scopes and settings page', files: enableSettings, edit: m => {
+    m.permissions.dataScope = 'plugin-workspace';
+    m.permissions.operations.push('knowledge.read', 'credentials.use', 'data.read', 'data.write');
+    m.permissions.knowledgeBases = ['demo-*', 'synthetic/glossary', '範例'];
+    m.permissions.credentialNames = ['synthetic-deploy'];
+    m.permissions.outboundHosts = ['example.invalid'];
+    m.events[0].type = knowledgeEditionActivated;
+    m.events[0].handler = { kind: 'worker', worker: m.permissions.workers[0] };
+  }, schema: true },
   { name: 'hello template', schema: true },
   { name: 'knowledge template', template: 'knowledge', schema: true },
   { name: 'no optional name, category or events', edit: m => { delete m.name; delete m.category; delete m.events; }, schema: true },

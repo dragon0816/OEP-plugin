@@ -27,8 +27,8 @@
 The SDK is not published to a registry yet. Use it from this repository through npm workspaces (`npm run oep-plugin -- ...`), or build a tarball and install it elsewhere:
 
 ```powershell
-npm pack -w @oep/plugin-sdk          # builds sdk/dist and writes oep-plugin-sdk-0.1.0.tgz
-npm install ..\OEP-plugin\oep-plugin-sdk-0.1.0.tgz
+npm pack -w @oep/plugin-sdk          # builds sdk/dist and writes oep-plugin-sdk-0.2.0.tgz
+npm install ..\OEP-plugin\oep-plugin-sdk-0.2.0.tgz
 npx oep-plugin validate my-plugin
 ```
 

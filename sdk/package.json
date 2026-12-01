@@ -1,6 +1,6 @@
 {
   "name": "@oep/plugin-sdk",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Types, JSON Schema, validator and packer for OEP plugins (oep.plugin/v1).",
   "type": "module",
@@ -26,9 +26,9 @@
     "README.md"
   ],
   "oep": {
-    "sdkVersion": "0.1.0",
-    "contractVersion": "1.0.0",
-    "hostCompatibility": ">=1.0.15 <2.0.0"
+    "sdkVersion": "0.2.0",
+    "contractVersion": "1.1.0",
+    "hostCompatibility": ">=1.0.37 <2.0.0"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

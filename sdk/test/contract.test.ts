@@ -7,6 +7,7 @@ import { loadManifestSchema } from '../src/json-schema.ts';
 import {
   categories, dataScopes, eventImportance, handlerKinds, intakeKinds, intakeSources, modelBrokers, operations, sourceBrokers,
 } from '../src/manifest.ts';
+import { credentialName, knowledgeBasePattern, networkHost } from '../src/parser.ts';
 import { hostMethods, type HostMethod } from '../src/rpc.ts';
 import { contractVersion, hostCompatibility, sdkVersion } from '../src/version.ts';
 import { repo } from './helpers.ts';
@@ -30,6 +31,9 @@ test('schema enums equal the parser constants', () => {
   assert.deepEqual(p.permissions.properties.modelBroker.enum, [...modelBrokers]);
   assert.deepEqual(p.permissions.properties.sourceBroker.enum, [...sourceBrokers]);
   assert.deepEqual(p.permissions.properties.intakeSources.items.enum, [...intakeSources]);
+  assert.equal(p.permissions.properties.knowledgeBases.items.pattern, knowledgeBasePattern.source);
+  assert.equal(p.permissions.properties.credentialNames.items.pattern, credentialName.source);
+  assert.equal(p.permissions.properties.outboundHosts.items.pattern, networkHost.source);
   assert.deepEqual(p.events.items.properties.importance.enum, [...eventImportance]);
   assert.deepEqual(schema.$defs.handler.oneOf.map((form: any) => form.properties.kind.const), [...handlerKinds]);
   assert.deepEqual(schema.$defs.intakeRule.properties.match.properties.kinds.items.enum, [...intakeKinds]);
@@ -37,9 +41,13 @@ test('schema enums equal the parser constants', () => {
 
 test('the RPC contract lists only generic methods with known callers', () => {
   const methods = Object.keys(hostMethods) as HostMethod[];
-  assert.ok(methods.length >= 17);
+  assert.deepEqual(methods.sort(), [
+    'components.list', 'data.read', 'data.write', 'drafts.create', 'event.post', 'jobs.cancel', 'jobs.start', 'jobs.status',
+    'knowledge.cards.list', 'knowledge.editions.list', 'models.complete', 'network.request', 'progress.emit', 'publish.request',
+    'reviews.propose', 'reviews.status', 'settings.read', 'settings.write', 'sources.list', 'sources.read', 'sources.reference', 'sources.url',
+  ]);
   for (const method of methods) {
-    assert.match(method, /^[a-z]+\.[a-z]+$/);
+    assert.match(method, /^[a-z]+(?:\.[a-z]+)+$/);
     assert.ok(!method.startsWith('bi.') && !method.startsWith('intake.'), method);
     assert.ok(hostMethods[method].callers.length > 0);
     const operation = hostMethods[method].operation;

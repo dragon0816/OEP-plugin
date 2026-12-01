@@ -15,3 +15,7 @@ Append new entries; do not rewrite old ones.
 5. **Deterministic precheck first, model only for partial or missing cases, review always last.** The model cannot upgrade a case that needs another product line, and every result is a proposal until OEP review confirms it.
 6. **Static, offline dashboard with data embedded in `data.js`.** It opens from a local file and from Cloudflare Pages with a strict CSP and no CDN. Rejected: fetching JSON at runtime (fails on `file://`) and a framework build step.
 7. **Cloudflare Pages Direct Upload from Python with credentials by name.** Dry run is the default and the only tested path; live upload is unverified until it runs against a test project.
+
+## Host contract 1.1.0 and Knowledge Dashboard 0.2.0
+
+The SDK mirrors the host rules in OEP 1.0.37 and later 1.x releases. The dashboard declares activation, edition reads and named credentials in its manifest. It submits mapping reviews against the active edition or an owner-selected file. The plugin page saves settings, and the worker uses the OEP network broker for live uploads.

@@ -9,13 +9,16 @@ import { fileLimit, intakeByteLimit, manifestLimit } from './limits.ts';
 import { payloadPath, readArchive, requirePlugin } from './zip.ts';
 import type { EventHandler, IntakeSelector, Localized, PluginManifest, View } from './manifest.ts';
 import {
-  categories, dataScopes, eventImportance, handlerKinds, intakeKinds, intakeSources, locales, modelBrokers, operations,
-  sourceBrokers, type IntakeKind, type Operation,
+  categories, dataScopes, eventImportance, handlerKinds, intakeKinds, intakeSources, knowledgeEditionActivated,
+  locales, modelBrokers, operations, sourceBrokers, type IntakeKind, type Operation,
 } from './manifest.ts';
 
 export const pluginID = /^[a-z][a-z\d-]{0,29}(?:\.[a-z][a-z\d-]{0,29}){1,3}$/;
 export const digestPattern = /^[a-f\d]{64}$/;
 export const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
+export const knowledgeBasePattern = /^(?:\*|[\p{L}\p{N}][\p{L}\p{N}._:@/-]{0,191}\*?)$/u;
+export const credentialName = /^(?!oep-)[a-z][a-z0-9-]{0,62}$/;
+export const networkHost = /^(?:[a-z\d](?:[a-z\d-]{0,61}[a-z\d])?\.)+[a-z](?:[a-z\d-]{0,61}[a-z\d])?$/;
 export const compatibleWith = (oepVersion: string, range: string) => semver.satisfies(oepVersion, range);
 
 const workflowIdentity = /^[a-z0-9][a-z0-9_.-]{0,127}$/i;
@@ -143,12 +146,17 @@ export function parseManifest(raw: Buffer): PluginManifest {
   const events = array(manifest.events === undefined ? [] : manifest.events, (value, index) => {
     const where = `events[${index}]`;
     const event = object(value, ['type', 'description', 'importance', 'handler'], ['effects'], where);
-    const handler = object(event.handler, ['kind'], ['assistantId', 'skill', 'workflow'], where + '.handler');
+    const handler = object(event.handler, ['kind'], ['assistantId', 'skill', 'workflow', 'worker'], where + '.handler');
+    const type = event.type === knowledgeEditionActivated ? knowledgeEditionActivated : componentID(event.type, where + '.type');
     const kind = choice(handler.kind, handlerKinds, where + '.handler.kind');
     let target: EventHandler;
     if (kind === 'owner') {
       object(handler, ['kind'], [], where + '.handler');
       target = { kind };
+    } else if (kind === 'worker') {
+      object(handler, ['kind', 'worker'], [], where + '.handler');
+      requirePlugin(type === knowledgeEditionActivated, 'invalid-package', `${where}: worker handlers are only for ${knowledgeEditionActivated}`);
+      target = { kind, worker: componentID(handler.worker, where + '.handler.worker') };
     } else {
       object(handler, kind === 'assistant' ? ['kind', 'assistantId'] : ['kind', 'assistantId', kind], [], where + '.handler');
       const assistantId = string(handler.assistantId, 80, where + '.handler.assistantId');
@@ -170,14 +178,26 @@ export function parseManifest(raw: Buffer): PluginManifest {
       return effect;
     }, 32, where + '.effects');
     unique(effects ?? [], where + '.effects');
-    requirePlugin(!effects?.length || kind !== 'owner', 'invalid-package', `${where}: an owner handler cannot declare effects`);
-    return { type: componentID(event.type, where + '.type'), description: localized(event.description, where + '.description'),
+    requirePlugin(!effects?.length || kind !== 'owner' && kind !== 'worker', 'invalid-package',
+      `${where}: the ${kind} handler cannot declare effects`);
+    return { type, description: localized(event.description, where + '.description'),
       importance: choice(event.importance, eventImportance, where + '.importance'), handler: target,
       ...(effects?.length && { effects }) };
   }, 16, 'events');
   unique(events.map(({ type }) => type), 'events[].type');
   const requested = object(manifest.permissions, ['operations', 'dataScope', 'workers', 'modelBroker', 'sourceBroker'],
-    ['intakeSources'], 'permissions');
+    ['intakeSources', 'knowledgeBases', 'credentialNames', 'outboundHosts'], 'permissions');
+  const scopes = (field: string, limit: number, pattern: RegExp, count = 32) => {
+    const where = 'permissions.' + field;
+    const entries = array(requested[field], item => {
+      const name = string(item, limit, where + '[]');
+      requirePlugin(pattern.test(name), 'invalid-package', `${where} has an invalid entry: ${JSON.stringify(name)}`);
+      return name;
+    }, count, where);
+    unique(entries, where);
+    requirePlugin(entries.length > 0, 'invalid-package', `${where} must not be empty`);
+    return entries;
+  };
   const permissions = {
     operations: array(requested.operations, (operation): Operation => choice(operation, operations, 'permissions.operations[]'),
       32, 'permissions.operations'),
@@ -189,12 +209,24 @@ export function parseManifest(raw: Buffer): PluginManifest {
       intakeSources: array(requested.intakeSources, value => choice(value, intakeSources, 'permissions.intakeSources[]'), 4,
         'permissions.intakeSources'),
     }),
+    ...(requested.knowledgeBases !== undefined && { knowledgeBases: scopes('knowledgeBases', 385, knowledgeBasePattern) }),
+    ...(requested.credentialNames !== undefined && { credentialNames: scopes('credentialNames', 63, credentialName, 16) }),
+    ...(requested.outboundHosts !== undefined && { outboundHosts: scopes('outboundHosts', 253, networkHost) }),
   };
   unique(permissions.operations, 'permissions.operations');
   unique(permissions.workers, 'permissions.workers');
   unique(permissions.intakeSources ?? [], 'permissions.intakeSources');
   requirePlugin(!permissions.operations.some((op) => op.startsWith('data.')) || permissions.dataScope === 'plugin-workspace',
     'invalid-package', 'data.read and data.write need permissions.dataScope "plugin-workspace"');
+
+  requirePlugin(!permissions.knowledgeBases || permissions.operations.includes('knowledge.read'), 'invalid-package',
+    'permissions.knowledgeBases needs knowledge.read');
+  requirePlugin(permissions.operations.includes('credentials.use') === Boolean(permissions.credentialNames), 'invalid-package',
+    'declare credentials.use and permissions.credentialNames together');
+  requirePlugin(!(permissions.credentialNames || permissions.outboundHosts) || permissions.operations.includes('worker.run'),
+    'invalid-package', 'permissions.credentialNames and permissions.outboundHosts need worker.run');
+  requirePlugin(events.every(({ handler }) => handler.kind !== 'worker' || permissions.workers.includes(handler.worker)),
+    'invalid-package', 'event handlers must name a worker listed in permissions.workers');
 
   const definitions = object(manifest.components, ['skills', 'workflows', 'pythonWorkers', 'dataSchemas',
     'pages', 'panels', 'reviewTypes', 'collections'], ['intake'], 'components');
@@ -343,8 +375,12 @@ function readViews(manifest: PluginManifest, payload: ReadonlyMap<string, Buffer
   };
   for (const component of [...manifest.components.pages, ...manifest.components.panels]) {
     const where = component.entry;
-    const page = object(json(component.entry), ['format', 'paragraphs'], ['actions'], where);
+    const page = object(json(component.entry), ['format', 'paragraphs'], ['actions', 'settings'], where);
     requirePlugin(page.format === 'oep.plugin.page/v1', 'invalid-package', `${where}: format must be oep.plugin.page/v1`);
+    const settings = page.settings;
+    requirePlugin(settings === undefined || settings === true && manifest.components.pages.some(({ id }) => id === component.id) &&
+      manifest.permissions.operations.includes('data.read') && manifest.permissions.operations.includes('data.write'),
+    'invalid-package', `${where}: settings must be true and requires a page with data.read and data.write`);
     const keys = array(page.paragraphs, (value) => messageKey(value, where + ' paragraph key'), 16, where + ' paragraphs');
     const actions = array(page.actions ?? [], (value, index) => {
       const at = `${where} actions[${index}]`;
@@ -366,6 +402,7 @@ function readViews(manifest: PluginManifest, payload: ReadonlyMap<string, Buffer
     const label = (key: string): Localized => ({ 'zh-TW': string(catalogs[0][key], 2000, `zh-TW ${key}`),
       en: string(catalogs[1][key], 2000, `en ${key}`) });
     views.push({ id: component.id, title: label(component.titleKey), paragraphs: keys.map(label),
+      ...(settings && { settings }),
       ...(actions.length ? { actions: actions.map(({ labelKey, ...action }) => ({ ...action, label: label(labelKey) })) } : {}) });
   }
   for (const component of [...manifest.components.dataSchemas, ...manifest.components.skills, ...manifest.components.workflows]) {

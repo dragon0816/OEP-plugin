@@ -7,7 +7,7 @@
 
 `build` writes the static site (open index.html in a browser; it works offline), plus state.json and
 proposals.json next to it. `--model-reply FILE` replays a canned model reply for every judgment call instead of
-calling a model. `deploy --live` reads the credential values from OEP_CREDENTIAL_* environment variables.
+calling a model. `deploy` prints a dry-run plan for the built site.
 """
 
 import argparse
@@ -68,7 +68,7 @@ def command_deploy(args):
     site = {path.relative_to(root).as_posix(): path.read_bytes() for path in sorted(root.rglob("*"))
             if path.is_file() and path.name not in ("state.json", "proposals.json")}
     config = {"project": args.project, "branch": args.branch}
-    summary = kd_deploy.deploy(site, config, dry_run=not args.live)
+    summary = kd_deploy.deploy(site, config)
     print(json.dumps({key: value for key, value in summary.items() if key != "manifest"}, indent=1))
     return 0
 
@@ -95,11 +95,10 @@ def main(argv=None):
     build.add_argument("--stale-after-days", type=int, default=365)
     build.add_argument("--model-reply", help="file with a canned model reply (JSON)")
     build.set_defaults(handler=command_build)
-    deploy = commands.add_parser("deploy", help="deploy a built site to Cloudflare Pages (dry run by default)")
+    deploy = commands.add_parser("deploy", help="show a Cloudflare Pages deployment plan")
     deploy.add_argument("--site", required=True)
     deploy.add_argument("--project", required=True)
     deploy.add_argument("--branch", default="main")
-    deploy.add_argument("--live", action="store_true", help="really upload; needs OEP_CREDENTIAL_* variables")
     deploy.set_defaults(handler=command_deploy)
     skills = commands.add_parser("validate-skills", help="check matching Skill folders")
     skills.add_argument("folder", nargs="?")
