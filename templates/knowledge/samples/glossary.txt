@@ -1,0 +1,3 @@
+Widget: A synthetic component used only in examples.
+Gadget: A fictional device that pairs with a widget.
+Sprocket: An imaginary part with twelve teeth.
