@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "architecture-node.schema.json",
+  "title": "Architecture node",
+  "description": "One level of an application's architecture tree: application, rack, module, component, IC or power semiconductor.",
+  "type": "object",
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/id" },
+    "name": { "$ref": "common.schema.json#/$defs/text" },
+    "level": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,39}$",
+      "description": "Level name, for example application, rack, module, component, ic, power-semiconductor."
+    },
+    "parent": {
+      "anyOf": [{ "$ref": "common.schema.json#/$defs/id" }, { "type": "null" }],
+      "description": "Parent node ID; null or absent for an application root."
+    },
+    "description": { "$ref": "common.schema.json#/$defs/text" },
+    "order": { "type": "integer", "minimum": 0, "maximum": 10000 },
+    "date": { "$ref": "common.schema.json#/$defs/date" }
+  },
+  "required": ["id", "name", "level"],
+  "additionalProperties": false
+}

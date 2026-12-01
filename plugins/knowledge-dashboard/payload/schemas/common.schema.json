@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "common.schema.json",
+  "title": "Shared definitions for knowledge dashboard cards",
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,79}$",
+      "description": "Stable card ID: lowercase letters, digits and hyphens."
+    },
+    "idList": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/id" }
+    },
+    "date": {
+      "type": "string",
+      "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$",
+      "description": "Calendar date YYYY-MM-DD."
+    },
+    "url": {
+      "type": "string",
+      "pattern": "^https?://[^\\s]{1,500}$"
+    },
+    "text": {
+      "anyOf": [
+        { "type": "string", "minLength": 1, "maxLength": 2000 },
+        {
+          "type": "object",
+          "properties": {
+            "en": { "type": "string", "minLength": 1, "maxLength": 2000 },
+            "zh-TW": { "type": "string", "minLength": 1, "maxLength": 2000 }
+          },
+          "required": ["en"],
+          "additionalProperties": false
+        }
+      ],
+      "description": "Plain text, or {\"en\": ..., \"zh-TW\": ...}."
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "url": { "$ref": "#/$defs/url" },
+        "locator": { "type": "string", "maxLength": 200, "description": "Page, section or table in the source." }
+      },
+      "required": ["title"],
+      "additionalProperties": false
+    },
+    "parameterName": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,63}$",
+      "description": "A parameter name from the shared parameter dictionary."
+    },
+    "unit": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 16
+    },
+    "specValue": {
+      "type": "object",
+      "description": "One parameter value with its unit and test condition. Use value for a single number, min/max for a range, values for a list of supported items.",
+      "properties": {
+        "parameter": { "$ref": "#/$defs/parameterName" },
+        "value": { "type": ["number", "string"] },
+        "min": { "type": "number" },
+        "max": { "type": "number" },
+        "values": { "type": "array", "items": { "type": "string", "minLength": 1, "maxLength": 80 } },
+        "unit": { "$ref": "#/$defs/unit" },
+        "condition": { "type": "string", "maxLength": 300 }
+      },
+      "required": ["parameter"],
+      "additionalProperties": false
+    }
+  }
+}

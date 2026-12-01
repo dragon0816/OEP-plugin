@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "requirement.schema.json",
+  "title": "Measurement requirement",
+  "description": "What a technology needs to be measured: parameters with a range and unit, the applicable standard, the source and the data date.",
+  "type": "object",
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/id" },
+    "technology": { "$ref": "common.schema.json#/$defs/id" },
+    "name": { "$ref": "common.schema.json#/$defs/text" },
+    "parameters": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16,
+      "items": { "$ref": "common.schema.json#/$defs/specValue" },
+      "description": "Needed values. min is the lowest acceptable value (for >= rules), max the highest (for <= rules), min and max together a range to cover."
+    },
+    "standard": { "type": "string", "maxLength": 200 },
+    "source": { "$ref": "common.schema.json#/$defs/source" },
+    "date": { "$ref": "common.schema.json#/$defs/date" }
+  },
+  "required": ["id", "technology", "name", "parameters", "source", "date"],
+  "additionalProperties": false
+}

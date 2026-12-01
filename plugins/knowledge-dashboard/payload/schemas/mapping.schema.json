@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mapping.schema.json",
+  "title": "Mapping",
+  "description": "A reviewed verdict on whether a product meets a measurement requirement, with the spec comparison it is based on.",
+  "type": "object",
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/id" },
+    "requirement": { "$ref": "common.schema.json#/$defs/id" },
+    "product": { "$ref": "common.schema.json#/$defs/id" },
+    "verdict": { "enum": ["full", "partial", "none"] },
+    "basis": { "type": "string", "minLength": 1, "maxLength": 2000 },
+    "reviewStatus": { "enum": ["proposed", "confirmed", "overridden", "rejected"] },
+    "reason": { "type": "string", "maxLength": 2000, "description": "Why a reviewer overrode the computed verdict." },
+    "judgedBy": { "enum": ["precheck", "model", "reviewer"] },
+    "date": { "$ref": "common.schema.json#/$defs/date" }
+  },
+  "required": ["id", "requirement", "product", "verdict", "basis", "reviewStatus", "date"],
+  "additionalProperties": false
+}

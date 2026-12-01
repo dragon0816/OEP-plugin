@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "technology.schema.json",
+  "title": "Technology",
+  "description": "A key technology used at one or more architecture nodes.",
+  "type": "object",
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/id" },
+    "name": { "$ref": "common.schema.json#/$defs/text" },
+    "description": { "$ref": "common.schema.json#/$defs/text" },
+    "nodes": {
+      "type": "array",
+      "items": { "$ref": "common.schema.json#/$defs/id" },
+      "minItems": 1,
+      "maxItems": 64
+    },
+    "date": { "$ref": "common.schema.json#/$defs/date" }
+  },
+  "required": ["id", "name", "nodes"],
+  "additionalProperties": false
+}

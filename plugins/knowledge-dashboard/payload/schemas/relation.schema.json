@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "relation.schema.json",
+  "title": "Relation",
+  "description": "A company works at an architecture node. Inferred from public sources, confirmed by a reviewer, or excluded.",
+  "type": "object",
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/id" },
+    "company": { "$ref": "common.schema.json#/$defs/id" },
+    "node": { "$ref": "common.schema.json#/$defs/id" },
+    "status": { "enum": ["inferred", "confirmed", "excluded"] },
+    "source": { "$ref": "common.schema.json#/$defs/source" },
+    "date": { "$ref": "common.schema.json#/$defs/date" },
+    "note": { "$ref": "common.schema.json#/$defs/text" }
+  },
+  "required": ["id", "company", "node", "status", "source", "date"],
+  "additionalProperties": false
+}

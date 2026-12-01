@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "product.schema.json",
+  "title": "Product, option or solution",
+  "description": "An owner-curated product card with datasheet spec fields. A newer versionDate replaces the older card's mappings.",
+  "type": "object",
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/id" },
+    "type": { "enum": ["instrument", "option", "software", "solution"] },
+    "name": { "$ref": "common.schema.json#/$defs/text" },
+    "productLine": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,39}$",
+      "description": "Matches a folder name under payload/matching-skills/."
+    },
+    "specs": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "items": { "$ref": "common.schema.json#/$defs/specValue" }
+    },
+    "baseProducts": {
+      "type": "array",
+      "items": { "$ref": "common.schema.json#/$defs/id" },
+      "description": "For an option: the products it extends."
+    },
+    "source": { "$ref": "common.schema.json#/$defs/source" },
+    "versionDate": { "$ref": "common.schema.json#/$defs/date" }
+  },
+  "required": ["id", "type", "name", "productLine", "specs", "source", "versionDate"],
+  "additionalProperties": false
+}
