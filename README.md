@@ -15,7 +15,7 @@
 | `templates/knowledge/` | 最小知識外掛：從選定的文字檔提出附原文證據的知識卡片，交給 OEP 既有的審核流程。 |
 | `skills/oep-plugin-developer/` | 給 AI 開發工具（Claude Code、Codex 或 OEP 智能體）讀的外掛開發 Skill。 |
 | `docs/` | 入門、manifest 參考、版本相容規則、如何在 OEP 安裝測試。 |
-| `plugins/` | 正式外掛放這裡（目前是空的）。 |
+| `plugins/` | 正式外掛放這裡。`plugins/knowledge-dashboard` 把審核過的知識卡片編譯成架構／公司／產品儀表板（v0.1，部分功能需要下一版 OEP 宿主）。 |
 
 OEP 內建的 BI 知識庫外掛（`plugins/bi-knowledge`）目前仍留在 OEP 專案，作為官方參考範例，暫不搬過來。
 
@@ -35,6 +35,7 @@ OEP 內建的 BI 知識庫外掛（`plugins/bi-knowledge`）目前仍留在 OEP 
 - [Manifest 參考](docs/manifest-reference.md)
 - [版本與相容規則](docs/host-compatibility.md)
 - [在 OEP 安裝測試](docs/install-in-oep.md)
+- [技術決策紀錄](docs/DECISIONS.md)
 
 ## English
 
@@ -49,7 +50,7 @@ This repository is the authoring home for OEP (OpenCode Engineer Platform) plugi
 | `templates/knowledge/` | Minimal knowledge plugin: proposes evidence-backed cards from a selected text file through OEP's existing review flow. |
 | `skills/oep-plugin-developer/` | The developer Skill for AI coding tools (Claude Code, Codex or an OEP assistant). |
 | `docs/` | Getting started, manifest reference, versioning rules, installing in OEP. |
-| `plugins/` | Real plugins go here (empty for now). |
+| `plugins/` | Real plugins. `plugins/knowledge-dashboard` compiles reviewed knowledge cards into an architecture, company and product dashboard (v0.1; some features need the next OEP host contract). |
 
 OEP's bundled BI knowledge plugin (`plugins/bi-knowledge`) stays in the OEP repository for now as the official reference.
 
@@ -69,3 +70,4 @@ OEP's bundled BI knowledge plugin (`plugins/bi-knowledge`) stays in the OEP repo
 - [Manifest reference](docs/manifest-reference.md)
 - [Host compatibility and versioning](docs/host-compatibility.md)
 - [Installing a packed plugin in OEP](docs/install-in-oep.md)
+- [Decisions](docs/DECISIONS.md)
