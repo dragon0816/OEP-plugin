@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 
 const files = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8' })
   .split('\0').filter(Boolean);
-const supported = /\.(?:js|mjs|ts|py|json|yml|md|txt)$/;
+const supported = /\.(?:js|mjs|ts|py|json|yml|md|txt|html|css)$/;
 let checked = 0;
 for (const file of files.filter((name) => supported.test(name))) {
   let source;

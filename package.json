@@ -16,8 +16,9 @@
     "lint": "node scripts/lint.mjs",
     "typecheck": "tsc -p tsconfig.json",
     "build": "npm run build -w @oep/plugin-sdk",
-    "test": "node --test sdk/test/*.test.ts tests/*.test.ts",
+    "test": "node --test sdk/test/*.test.ts tests/*.test.ts plugins/*/tests/*.test.ts",
     "validate:templates": "node sdk/src/cli.ts validate templates/hello && node sdk/src/cli.ts validate templates/knowledge",
+    "validate:plugins": "node sdk/src/cli.ts validate plugins/knowledge-dashboard",
     "skill:pack": "node scripts/pack-skill.mjs"
   },
   "devDependencies": {

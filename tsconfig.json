@@ -11,5 +11,5 @@
     "allowImportingTsExtensions": true,
     "resolveJsonModule": true
   },
-  "include": ["sdk/src/**/*.ts", "sdk/test/**/*.ts", "tests/**/*.ts"]
+  "include": ["sdk/src/**/*.ts", "sdk/test/**/*.ts", "tests/**/*.ts", "plugins/*/tests/**/*.ts"]
 }

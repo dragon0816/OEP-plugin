@@ -1,0 +1,1365 @@
+{
+ "format": "kd.edition-export/v1",
+ "edition": {
+  "knowledgeBaseId": "kb-800vdc-demo",
+  "name": "800 VDC market map (synthetic)",
+  "type": "wiki",
+  "editionId": "ed-2026-12-01",
+  "kind": "publication",
+  "createdAt": "2026-12-01T09:00:00Z",
+  "cardCount": 58
+ },
+ "cards": [
+  {
+   "id": "card-0001",
+   "type": "architecture-node",
+   "key": "app-800vdc",
+   "title": "AI server 800 VDC power distribution",
+   "version": "1",
+   "fields": {
+    "name": {
+     "en": "AI server 800 VDC power distribution",
+     "zh-TW": "AI 伺服器 800 VDC 供電"
+    },
+    "level": "application",
+    "order": 0,
+    "description": {
+     "en": "High-voltage DC distribution from power sidecars to IT racks.",
+     "zh-TW": "從電源側櫃到 IT 機櫃的高壓直流配電。"
+    }
+   }
+  },
+  {
+   "id": "card-0002",
+   "type": "architecture-node",
+   "key": "rack-power-sidecar",
+   "title": "Power sidecar rack",
+   "version": "1",
+   "fields": {
+    "name": {
+     "en": "Power sidecar rack",
+     "zh-TW": "電源側櫃"
+    },
+    "level": "rack",
+    "order": 1,
+    "parent": "app-800vdc"
+   }
+  },
+  {
+   "id": "card-0003",
+   "type": "architecture-node",
+   "key": "rack-it",
+   "title": "IT rack 800 VDC busway",
+   "version": "1",
+   "fields": {
+    "name": {
+     "en": "IT rack 800 VDC busway",
+     "zh-TW": "IT 機櫃 800 VDC 匯流排"
+    },
+    "level": "rack",
+    "order": "2",
+    "parent": "app-800vdc"
+   }
+  },
+  {
+   "id": "card-0004",
+   "type": "architecture-node",
+   "key": "mod-power-shelf",
+   "title": "800 V power shelf",
+   "version": "1",
+   "fields": {
+    "name": {
+     "en": "800 V power shelf",
+     "zh-TW": "800 V 電源架模組"
+    },
+    "level": "module",
+    "order": 1,
+    "parent": "rack-power-sidecar"
+   }
+  },
+  {
+   "id": "card-0005",
+   "type": "architecture-node",
+   "key": "mod-ssb",
+   "title": "Solid-state DC breaker",
+   "version": "1",
+   "fields": {
+    "name": {
+     "en": "Solid-state DC breaker",
+     "zh-TW": "固態直流斷路器"
+    },
+    "level": "module",
+    "order": 2,
+    "parent": "rack-power-sidecar"
+   }
+  },
+  {
+   "id": "card-0006",
+   "type": "architecture-node",
+   "key": "mod-ibc",
+   "title": "800 V to 50 V intermediate bus converter",
+   "version": "1",
+   "fields": {
+    "name": {
+     "en": "800 V to 50 V intermediate bus converter",
+     "zh-TW": "800 V 轉 50 V 中間匯流排轉換器"
+    },
+    "level": "module",
+    "order": 1,
+    "parent": "rack-it"
+   }
+  },
+  {
+   "id": "card-0007",
+   "type": "architecture-node",
+   "key": "comp-llc",
+   "title": "Isolated LLC stage",
+   "version": "1",
+   "fields": {
+    "name": {
+     "en": "Isolated LLC stage",
+     "zh-TW": "隔離式 LLC 級"
+    },
+    "level": "component",
+    "order": 1,
+    "parent": "mod-power-shelf"
+   }
+  },
+  {
+   "id": "card-0008",
+   "type": "architecture-node",
+   "key": "comp-ssb-switch",
+   "title": "Bidirectional switch assembly",
+   "version": "1",
+   "fields": {
+    "name": {
+     "en": "Bidirectional switch assembly",
+     "zh-TW": "雙向開關組件"
+    },
+    "level": "component",
+    "order": 1,
+    "parent": "mod-ssb"
+   }
+  },
+  {
+   "id": "card-0009",
+   "type": "architecture-node",
+   "key": "comp-ibc-stage",
+   "title": "High-ratio DC-DC stage",
+   "version": "1",
+   "fields": {
+    "name": {
+     "en": "High-ratio DC-DC stage",
+     "zh-TW": "高降壓比 DC-DC 級"
+    },
+    "level": "component",
+    "order": 1,
+    "parent": "mod-ibc"
+   }
+  },
+  {
+   "id": "card-0010",
+   "type": "architecture-node",
+   "key": "ic-gate-driver",
+   "title": "Isolated gate driver IC",
+   "version": "1",
+   "fields": {
+    "name": {
+     "en": "Isolated gate driver IC",
+     "zh-TW": "隔離閘極驅動 IC"
+    },
+    "level": "ic",
+    "order": 1,
+    "parent": "comp-llc"
+   }
+  },
+  {
+   "id": "card-0011",
+   "type": "architecture-node",
+   "key": "ic-controller",
+   "title": "Digital power controller",
+   "version": "1",
+   "fields": {
+    "name": {
+     "en": "Digital power controller",
+     "zh-TW": "數位電源控制器"
+    },
+    "level": "ic",
+    "order": 1,
+    "parent": "comp-ibc-stage"
+   }
+  },
+  {
+   "id": "card-0012",
+   "type": "architecture-node",
+   "key": "ps-sic-1200",
+   "title": "1200 V SiC MOSFET",
+   "version": "1",
+   "fields": {
+    "name": {
+     "en": "1200 V SiC MOSFET",
+     "zh-TW": "1200 V SiC MOSFET"
+    },
+    "level": "power-semiconductor",
+    "order": 2,
+    "parent": "comp-llc"
+   }
+  },
+  {
+   "id": "card-0013",
+   "type": "architecture-node",
+   "key": "ps-sic-ssb",
+   "title": "SiC switch for DC breakers",
+   "version": "1",
+   "fields": {
+    "name": {
+     "en": "SiC switch for DC breakers",
+     "zh-TW": "斷路器用 SiC 開關"
+    },
+    "level": "power-semiconductor",
+    "order": 1,
+    "parent": "comp-ssb-switch"
+   }
+  },
+  {
+   "id": "card-0014",
+   "type": "architecture-node",
+   "key": "ps-gan-650",
+   "title": "650 V GaN transistor",
+   "version": "1",
+   "fields": {
+    "name": {
+     "en": "650 V GaN transistor",
+     "zh-TW": "650 V GaN 電晶體"
+    },
+    "level": "power-semiconductor",
+    "order": 2,
+    "parent": "comp-ibc-stage"
+   }
+  },
+  {
+   "id": "card-0015",
+   "type": "company",
+   "key": "co-arcwell",
+   "title": "Arcwell Rack Systems",
+   "version": "1",
+   "fields": {
+    "name": "Arcwell Rack Systems",
+    "aliases": [
+     "Arcwell"
+    ],
+    "website": "https://example.invalid/companies/arcwell",
+    "description": "Rack and busway integrator (fictional)."
+   }
+  },
+  {
+   "id": "card-0016",
+   "type": "company",
+   "key": "co-voltaris",
+   "title": "Voltaris Power",
+   "version": "1",
+   "fields": {
+    "name": "Voltaris Power",
+    "aliases": [
+     "Voltaris Power Co."
+    ],
+    "website": "https://example.invalid/companies/voltaris",
+    "description": "Power shelf and converter maker (fictional)."
+   }
+  },
+  {
+   "id": "card-0017",
+   "type": "company",
+   "key": "co-kestrel",
+   "title": "Kestrel Semiconductor",
+   "version": "1",
+   "fields": {
+    "name": "Kestrel Semiconductor",
+    "aliases": [
+     "Kestrel Semi"
+    ],
+    "website": "https://example.invalid/companies/kestrel",
+    "description": "Silicon carbide device maker (fictional)."
+   }
+  },
+  {
+   "id": "card-0018",
+   "type": "company",
+   "key": "co-nimbus",
+   "title": "Nimbus Gate Devices",
+   "version": "1",
+   "fields": {
+    "name": "Nimbus Gate Devices",
+    "aliases": [
+     "Nimbus"
+    ],
+    "website": "https://example.invalid/companies/nimbus",
+    "description": "Isolated gate driver IC maker (fictional)."
+   }
+  },
+  {
+   "id": "card-0019",
+   "type": "company",
+   "key": "co-brightfold",
+   "title": "Brightfold GaN",
+   "version": "1",
+   "fields": {
+    "name": "Brightfold GaN",
+    "aliases": [],
+    "website": "https://example.invalid/companies/brightfold",
+    "description": "Gallium nitride transistor maker (fictional)."
+   }
+  },
+  {
+   "id": "card-0020",
+   "type": "company",
+   "key": "co-ferrolite",
+   "title": "Ferrolite Protection",
+   "version": "1",
+   "fields": {
+    "name": "Ferrolite Protection",
+    "aliases": [],
+    "website": "https://example.invalid/companies/ferrolite",
+    "description": "Solid-state breaker maker (fictional)."
+   }
+  },
+  {
+   "id": "card-0021",
+   "type": "company",
+   "key": "co-quillon",
+   "title": "Quillon Controls",
+   "version": "1",
+   "fields": {
+    "name": "Quillon Controls",
+    "aliases": [],
+    "website": "https://example.invalid/companies/quillon",
+    "description": "Digital power controller maker (fictional)."
+   }
+  },
+  {
+   "id": "card-0022",
+   "type": "relation",
+   "key": "rel-arcwell-sidecar",
+   "title": "co-arcwell at rack-power-sidecar",
+   "version": "1",
+   "fields": {
+    "company": "co-arcwell",
+    "node": "rack-power-sidecar",
+    "status": "confirmed",
+    "date": "2026-10-02",
+    "source": {
+     "title": "Fictional source: 800vdc racks",
+     "url": "https://example.invalid/briefs/800vdc-racks",
+     "locator": "p. 4"
+    }
+   }
+  },
+  {
+   "id": "card-0023",
+   "type": "relation",
+   "key": "rel-arcwell-ibc",
+   "title": "co-arcwell at mod-ibc",
+   "version": "1",
+   "fields": {
+    "company": "co-arcwell",
+    "node": "mod-ibc",
+    "status": "excluded",
+    "date": "2026-10-02",
+    "source": {
+     "title": "Fictional source: 800vdc racks",
+     "url": "https://example.invalid/briefs/800vdc-racks",
+     "locator": "p. 5"
+    }
+   }
+  },
+  {
+   "id": "card-0024",
+   "type": "relation",
+   "key": "rel-voltaris-shelf",
+   "title": "co-voltaris at mod-power-shelf",
+   "version": "1",
+   "fields": {
+    "company": "co-voltaris",
+    "node": "mod-power-shelf",
+    "status": "confirmed",
+    "date": "2026-09-18",
+    "source": {
+     "title": "Fictional source: voltaris shelf",
+     "url": "https://example.invalid/news/voltaris-shelf"
+    }
+   }
+  },
+  {
+   "id": "card-0025",
+   "type": "relation",
+   "key": "rel-voltaris-ibc",
+   "title": "co-voltaris at mod-ibc",
+   "version": "1",
+   "fields": {
+    "company": "co-voltaris",
+    "node": "mod-ibc",
+    "status": "inferred",
+    "date": "2026-08-30",
+    "source": {
+     "title": "Fictional source: voltaris roadmap",
+     "url": "https://example.invalid/news/voltaris-roadmap"
+    }
+   }
+  },
+  {
+   "id": "card-0026",
+   "type": "relation",
+   "key": "rel-kestrel-sic",
+   "title": "co-kestrel at ps-sic-1200",
+   "version": "1",
+   "fields": {
+    "company": "co-kestrel",
+    "node": "ps-sic-1200",
+    "status": "confirmed",
+    "date": "2026-07-12",
+    "source": {
+     "title": "Fictional source: sic supply",
+     "url": "https://example.invalid/reports/sic-supply",
+     "locator": "Table 3"
+    }
+   }
+  },
+  {
+   "id": "card-0027",
+   "type": "relation",
+   "key": "rel-kestrel-ssb",
+   "title": "co-kestrel at ps-sic-ssb",
+   "version": "1",
+   "fields": {
+    "company": "co-kestrel",
+    "node": "ps-sic-ssb",
+    "status": "inferred",
+    "date": "2026-07-12",
+    "source": {
+     "title": "Fictional source: sic supply",
+     "url": "https://example.invalid/reports/sic-supply",
+     "locator": "Table 4"
+    }
+   }
+  },
+  {
+   "id": "card-0028",
+   "type": "relation",
+   "key": "rel-nimbus-gd",
+   "title": "co-nimbus at ic-gate-driver",
+   "version": "1",
+   "fields": {
+    "company": "co-nimbus",
+    "node": "ic-gate-driver",
+    "status": "confirmed",
+    "date": "2026-11-25",
+    "source": {
+     "title": "Fictional source: nimbus isolated driver",
+     "url": "https://example.invalid/news/nimbus-isolated-driver"
+    }
+   }
+  },
+  {
+   "id": "card-0029",
+   "type": "relation",
+   "key": "rel-brightfold-gan",
+   "title": "co-brightfold at ps-gan-650",
+   "version": "1",
+   "fields": {
+    "company": "co-brightfold",
+    "node": "ps-gan-650",
+    "status": "inferred",
+    "date": "2026-09-05",
+    "source": {
+     "title": "Fictional source: brightfold 650v",
+     "url": "https://example.invalid/news/brightfold-650v"
+    }
+   }
+  },
+  {
+   "id": "card-0030",
+   "type": "relation",
+   "key": "rel-ferrolite-ssb",
+   "title": "co-ferrolite at mod-ssb",
+   "version": "1",
+   "fields": {
+    "company": "co-ferrolite",
+    "node": "mod-ssb",
+    "status": "confirmed",
+    "date": "2026-10-21",
+    "source": {
+     "title": "Fictional source: dc protection",
+     "url": "https://example.invalid/briefs/dc-protection",
+     "locator": "p. 2"
+    }
+   }
+  },
+  {
+   "id": "card-0031",
+   "type": "relation",
+   "key": "rel-quillon-ctrl",
+   "title": "co-quillon at ic-controller",
+   "version": "1",
+   "fields": {
+    "company": "co-quillon",
+    "node": "ic-controller",
+    "status": "inferred",
+    "date": "2026-11-28",
+    "source": {
+     "title": "Fictional source: quillon controller",
+     "url": "https://example.invalid/news/quillon-controller"
+    }
+   }
+  },
+  {
+   "id": "card-0032",
+   "type": "technology",
+   "key": "tech-wbg-switching",
+   "title": "Wide-bandgap fast switching (SiC/GaN)",
+   "version": "1",
+   "fields": {
+    "name": {
+     "en": "Wide-bandgap fast switching (SiC/GaN)",
+     "zh-TW": "寬能隙快速切換（SiC/GaN）"
+    },
+    "nodes": [
+     "ps-sic-1200",
+     "ps-gan-650",
+     "comp-llc"
+    ]
+   }
+  },
+  {
+   "id": "card-0033",
+   "type": "technology",
+   "key": "tech-hv-isolation",
+   "title": "High-voltage isolation and gate drive",
+   "version": "1",
+   "fields": {
+    "name": {
+     "en": "High-voltage isolation and gate drive",
+     "zh-TW": "高壓隔離與閘極驅動"
+    },
+    "nodes": [
+     "ic-gate-driver",
+     "comp-llc"
+    ]
+   }
+  },
+  {
+   "id": "card-0034",
+   "type": "technology",
+   "key": "tech-dc-protection",
+   "title": "Solid-state DC protection",
+   "version": "1",
+   "fields": {
+    "name": {
+     "en": "Solid-state DC protection",
+     "zh-TW": "固態直流保護"
+    },
+    "nodes": [
+     "mod-ssb",
+     "ps-sic-ssb"
+    ]
+   }
+  },
+  {
+   "id": "card-0035",
+   "type": "technology",
+   "key": "tech-digital-control",
+   "title": "Digital control and telemetry",
+   "version": "1",
+   "fields": {
+    "name": {
+     "en": "Digital control and telemetry",
+     "zh-TW": "數位控制與遙測"
+    },
+    "nodes": [
+     "ic-controller",
+     "mod-ibc"
+    ]
+   }
+  },
+  {
+   "id": "card-0036",
+   "type": "requirement",
+   "key": "req-sic-dpt",
+   "title": "Double-pulse switching transient capture",
+   "version": "1",
+   "fields": {
+    "technology": "tech-wbg-switching",
+    "name": {
+     "en": "Double-pulse switching transient capture",
+     "zh-TW": "雙脈衝切換暫態擷取"
+    },
+    "parameters": [
+     {
+      "parameter": "bandwidth",
+      "min": 500,
+      "unit": "MHz"
+     },
+     {
+      "parameter": "rise_time",
+      "max": 1,
+      "unit": "ns"
+     },
+     {
+      "parameter": "sample_rate",
+      "min": 2.5,
+      "unit": "GS/s"
+     }
+    ],
+    "date": "2026-10-10",
+    "source": {
+     "title": "Fictional application note: 800 VDC measurement needs",
+     "url": "https://example.invalid/notes/800vdc-measurement",
+     "locator": "section sic-dpt"
+    },
+    "standard": "Generic double-pulse method DPT-EX-1 (fictional)"
+   }
+  },
+  {
+   "id": "card-0037",
+   "type": "requirement",
+   "key": "req-sic-vds",
+   "title": "Drain-source voltage during switching",
+   "version": "1",
+   "fields": {
+    "technology": "tech-wbg-switching",
+    "name": {
+     "en": "Drain-source voltage during switching",
+     "zh-TW": "切換時的汲源極電壓"
+    },
+    "parameters": [
+     {
+      "parameter": "differential_voltage",
+      "min": 0,
+      "max": 1500,
+      "unit": "V"
+     },
+     {
+      "parameter": "bandwidth",
+      "min": 200,
+      "unit": "MHz"
+     }
+    ],
+    "date": "2026-10-10",
+    "source": {
+     "title": "Fictional application note: 800 VDC measurement needs",
+     "url": "https://example.invalid/notes/800vdc-measurement",
+     "locator": "section sic-vds"
+    }
+   }
+  },
+  {
+   "id": "card-0038",
+   "type": "requirement",
+   "key": "req-gate-cmti",
+   "title": "Gate-source signal on a floating high side",
+   "version": "1",
+   "fields": {
+    "technology": "tech-hv-isolation",
+    "name": {
+     "en": "Gate-source signal on a floating high side",
+     "zh-TW": "浮動高側的閘源極訊號"
+    },
+    "parameters": [
+     {
+      "parameter": "cmrr",
+      "min": 100,
+      "unit": "dB"
+     },
+     {
+      "parameter": "common_mode_voltage",
+      "min": 0,
+      "max": 1000,
+      "unit": "V"
+     },
+     {
+      "parameter": "bandwidth",
+      "min": 500,
+      "unit": "MHz"
+     }
+    ],
+    "date": "2026-09-20",
+    "source": {
+     "title": "Fictional application note: 800 VDC measurement needs",
+     "url": "https://example.invalid/notes/800vdc-measurement",
+     "locator": "section gate-cmti"
+    },
+    "standard": "Generic isolation test note ISO-EX-2 (fictional)"
+   }
+  },
+  {
+   "id": "card-0039",
+   "type": "requirement",
+   "key": "req-gate-timing",
+   "title": "Gate driver propagation delay and skew",
+   "version": "1",
+   "fields": {
+    "technology": "tech-hv-isolation",
+    "name": {
+     "en": "Gate driver propagation delay and skew",
+     "zh-TW": "閘極驅動傳遞延遲與偏移"
+    },
+    "parameters": [
+     {
+      "parameter": "channels",
+      "min": 4,
+      "unit": "ch"
+     },
+     {
+      "parameter": "rise_time",
+      "max": 0.5,
+      "unit": "ns"
+     },
+     {
+      "parameter": "bandwidth",
+      "min": 1,
+      "unit": "GHz"
+     }
+    ],
+    "date": "2026-09-20",
+    "source": {
+     "title": "Fictional application note: 800 VDC measurement needs",
+     "url": "https://example.invalid/notes/800vdc-measurement",
+     "locator": "section gate-timing"
+    }
+   }
+  },
+  {
+   "id": "card-0040",
+   "type": "requirement",
+   "key": "req-ssb-fault",
+   "title": "Fault-current interruption capture",
+   "version": "1",
+   "fields": {
+    "technology": "tech-dc-protection",
+    "name": {
+     "en": "Fault-current interruption capture",
+     "zh-TW": "故障電流切斷擷取"
+    },
+    "parameters": [
+     {
+      "parameter": "current",
+      "min": 0,
+      "max": 2000,
+      "unit": "A"
+     },
+     {
+      "parameter": "sample_rate",
+      "min": 1,
+      "unit": "GS/s"
+     },
+     {
+      "parameter": "record_length",
+      "min": 10,
+      "unit": "Mpts"
+     }
+    ],
+    "date": "2026-10-21",
+    "source": {
+     "title": "Fictional application note: 800 VDC measurement needs",
+     "url": "https://example.invalid/notes/800vdc-measurement",
+     "locator": "section ssb-fault"
+    }
+   }
+  },
+  {
+   "id": "card-0041",
+   "type": "requirement",
+   "key": "req-ssb-voltage",
+   "title": "Bus voltage transient during interruption",
+   "version": "1",
+   "fields": {
+    "technology": "tech-dc-protection",
+    "name": {
+     "en": "Bus voltage transient during interruption",
+     "zh-TW": "切斷時的匯流排電壓暫態"
+    },
+    "parameters": [
+     {
+      "parameter": "differential_voltage",
+      "min": 0,
+      "max": 1000,
+      "unit": "V"
+     },
+     {
+      "parameter": "bandwidth",
+      "min": 20,
+      "unit": "MHz"
+     }
+    ],
+    "date": "2026-10-21",
+    "source": {
+     "title": "Fictional application note: 800 VDC measurement needs",
+     "url": "https://example.invalid/notes/800vdc-measurement",
+     "locator": "section ssb-voltage"
+    }
+   }
+  },
+  {
+   "id": "card-0042",
+   "type": "requirement",
+   "key": "req-ctrl-decode",
+   "title": "Telemetry bus decode",
+   "version": "1",
+   "fields": {
+    "technology": "tech-digital-control",
+    "name": {
+     "en": "Telemetry bus decode",
+     "zh-TW": "遙測匯流排解碼"
+    },
+    "parameters": [
+     {
+      "parameter": "protocol_decode",
+      "values": [
+       "I2C",
+       "SPI"
+      ]
+     },
+     {
+      "parameter": "channels",
+      "min": 4,
+      "unit": "ch"
+     }
+    ],
+    "date": "2026-08-15",
+    "source": {
+     "title": "Fictional application note: 800 VDC measurement needs",
+     "url": "https://example.invalid/notes/800vdc-measurement",
+     "locator": "section ctrl-decode"
+    }
+   }
+  },
+  {
+   "id": "card-0043",
+   "type": "requirement",
+   "key": "req-ibc-ripple",
+   "title": "Output ripple and load step at 50 V",
+   "version": "1",
+   "fields": {
+    "technology": "tech-digital-control",
+    "name": {
+     "en": "Output ripple and load step at 50 V",
+     "zh-TW": "50 V 輸出漣波與負載步階"
+    },
+    "parameters": [
+     {
+      "parameter": "bandwidth",
+      "min": 20,
+      "unit": "MHz"
+     },
+     {
+      "parameter": "channels",
+      "min": 8,
+      "unit": "ch"
+     },
+     {
+      "parameter": "record_length",
+      "min": 50,
+      "unit": "Mpts"
+     }
+    ],
+    "date": "2025-06-15",
+    "source": {
+     "title": "Fictional application note: 800 VDC measurement needs",
+     "url": "https://example.invalid/notes/800vdc-measurement",
+     "locator": "section ibc-ripple"
+    }
+   }
+  },
+  {
+   "id": "card-0044",
+   "type": "product",
+   "key": "sx-500",
+   "title": "SX-500 oscilloscope-like instrument",
+   "version": "1",
+   "fields": {
+    "type": "instrument",
+    "name": "SX-500 oscilloscope-like instrument",
+    "productLine": "scope-like",
+    "versionDate": "2026-05-10",
+    "specs": "[{\"parameter\": \"analog_bandwidth\", \"value\": 500, \"unit\": \"MHz\"}, {\"parameter\": \"max_sample_rate\", \"value\": 2.5, \"unit\": \"GS/s\"}, {\"parameter\": \"rise_time\", \"value\": 0.7, \"unit\": \"ns\"}, {\"parameter\": \"analog_channels\", \"value\": 8, \"unit\": \"ch\"}, {\"parameter\": \"record_length\", \"value\": 25, \"unit\": \"Mpts\"}, {\"parameter\": \"protocol_decode\", \"values\": [\"I2C\", \"SPI\", \"UART\"]}]",
+    "source": {
+     "title": "SX-500 datasheet (fictional)",
+     "url": "https://example.invalid/datasheets/sx-500",
+     "locator": "Table 1"
+    }
+   }
+  },
+  {
+   "id": "card-0045",
+   "type": "product",
+   "key": "sx-1000",
+   "title": "SX-1000 oscilloscope-like instrument",
+   "version": "1",
+   "fields": {
+    "type": "instrument",
+    "name": "SX-1000 oscilloscope-like instrument",
+    "productLine": "scope-like",
+    "versionDate": "2026-11-20",
+    "specs": [
+     {
+      "parameter": "analog_bandwidth",
+      "value": 1,
+      "unit": "GHz"
+     },
+     {
+      "parameter": "max_sample_rate",
+      "value": 5,
+      "unit": "GS/s"
+     },
+     {
+      "parameter": "rise_time",
+      "value": 350,
+      "unit": "ps"
+     },
+     {
+      "parameter": "analog_channels",
+      "value": 4,
+      "unit": "ch"
+     },
+     {
+      "parameter": "record_length",
+      "value": 20,
+      "unit": "Mpts"
+     },
+     {
+      "parameter": "protocol_decode",
+      "values": [
+       "I2C"
+      ]
+     }
+    ],
+    "source": {
+     "title": "SX-1000 datasheet (fictional)",
+     "url": "https://example.invalid/datasheets/sx-1000",
+     "locator": "Table 1"
+    }
+   }
+  },
+  {
+   "id": "card-0046",
+   "type": "product",
+   "key": "sx-2500",
+   "title": "SX-2500 oscilloscope-like instrument",
+   "version": "1",
+   "fields": {
+    "type": "instrument",
+    "name": "SX-2500 oscilloscope-like instrument",
+    "productLine": "scope-like",
+    "versionDate": "2026-04-02",
+    "specs": [
+     {
+      "parameter": "analog_bandwidth",
+      "value": 2500,
+      "unit": "MHz"
+     },
+     {
+      "parameter": "max_sample_rate",
+      "value": 20000,
+      "unit": "MS/s"
+     },
+     {
+      "parameter": "rise_time",
+      "value": 0.16,
+      "unit": "ns"
+     },
+     {
+      "parameter": "analog_channels",
+      "value": 4,
+      "unit": "ch"
+     },
+     {
+      "parameter": "record_length",
+      "value": 100,
+      "unit": "Mpts"
+     }
+    ],
+    "source": {
+     "title": "SX-2500 datasheet (fictional)",
+     "url": "https://example.invalid/datasheets/sx-2500",
+     "locator": "Table 1"
+    }
+   }
+  },
+  {
+   "id": "card-0047",
+   "type": "product",
+   "key": "sx-opt-decode",
+   "title": "Serial decode option for SX series",
+   "version": "1",
+   "fields": {
+    "type": "option",
+    "name": "Serial decode option for SX series",
+    "productLine": "scope-like",
+    "versionDate": "2026-04-02",
+    "specs": [
+     {
+      "parameter": "protocol_decode",
+      "values": [
+       "I2C",
+       "SPI",
+       "UART",
+       "CAN"
+      ]
+     }
+    ],
+    "source": {
+     "title": "Serial datasheet (fictional)",
+     "url": "https://example.invalid/datasheets/sx-opt-decode",
+     "locator": "Table 1"
+    },
+    "baseProducts": [
+     "sx-1000",
+     "sx-2500"
+    ]
+   }
+  },
+  {
+   "id": "card-0048",
+   "type": "product",
+   "key": "sol-dpt-kit",
+   "title": "Double-pulse test solution kit",
+   "version": "1",
+   "fields": {
+    "type": "solution",
+    "name": "Double-pulse test solution kit",
+    "productLine": "scope-like",
+    "versionDate": "2026-08-01",
+    "specs": [
+     {
+      "parameter": "analog_bandwidth",
+      "value": 1,
+      "unit": "GHz"
+     },
+     {
+      "parameter": "max_sample_rate",
+      "value": 10,
+      "unit": "GS/s"
+     },
+     {
+      "parameter": "rise_time",
+      "value": 0.35,
+      "unit": "ns"
+     },
+     {
+      "parameter": "analog_channels",
+      "value": 4,
+      "unit": "ch"
+     }
+    ],
+    "source": {
+     "title": "Double-pulse datasheet (fictional)",
+     "url": "https://example.invalid/datasheets/sol-dpt-kit",
+     "locator": "Table 1"
+    }
+   }
+  },
+  {
+   "id": "card-0049",
+   "type": "product",
+   "key": "hvd-1500",
+   "title": "HVD-1500 high-voltage differential probe-like accessory",
+   "version": "1",
+   "fields": {
+    "type": "instrument",
+    "name": "HVD-1500 high-voltage differential probe-like accessory",
+    "productLine": "probe-like",
+    "versionDate": "2026-03-15",
+    "specs": [
+     {
+      "parameter": "differential_range",
+      "min": -1500,
+      "max": 1500,
+      "unit": "V"
+     },
+     {
+      "parameter": "common_mode_range",
+      "min": -1500,
+      "max": 1500,
+      "unit": "V"
+     },
+     {
+      "parameter": "bandwidth",
+      "value": 200,
+      "unit": "MHz"
+     },
+     {
+      "parameter": "rise_time",
+      "value": 1.75,
+      "unit": "ns"
+     },
+     {
+      "parameter": "cmrr",
+      "value": 80,
+      "unit": "dB",
+      "condition": "at 1 MHz"
+     }
+    ],
+    "source": {
+     "title": "HVD-1500 datasheet (fictional)",
+     "url": "https://example.invalid/datasheets/hvd-1500",
+     "locator": "Table 1"
+    }
+   }
+  },
+  {
+   "id": "card-0050",
+   "type": "product",
+   "key": "hvd-2000",
+   "title": "HVD-2000 high-voltage differential probe-like accessory",
+   "version": "1",
+   "fields": {
+    "type": "instrument",
+    "name": "HVD-2000 high-voltage differential probe-like accessory",
+    "productLine": "probe-like",
+    "versionDate": "2026-11-15",
+    "specs": [
+     {
+      "parameter": "differential_range",
+      "min": -2,
+      "max": 2,
+      "unit": "kV"
+     },
+     {
+      "parameter": "common_mode_range",
+      "min": -2000,
+      "max": 2000,
+      "unit": "V"
+     },
+     {
+      "parameter": "bandwidth",
+      "value": 400,
+      "unit": "MHz"
+     },
+     {
+      "parameter": "rise_time",
+      "value": 0.9,
+      "unit": "ns"
+     },
+     {
+      "parameter": "cmrr",
+      "value": 85,
+      "unit": "dB",
+      "condition": "at 1 MHz"
+     }
+    ],
+    "source": {
+     "title": "HVD-2000 datasheet (fictional)",
+     "url": "https://example.invalid/datasheets/hvd-2000",
+     "locator": "Table 1"
+    }
+   }
+  },
+  {
+   "id": "card-0051",
+   "type": "product",
+   "key": "hvd-3000",
+   "title": "HVD-3000 high-voltage differential probe-like accessory",
+   "version": "1",
+   "fields": {
+    "type": "instrument",
+    "name": "HVD-3000 high-voltage differential probe-like accessory",
+    "productLine": "probe-like",
+    "versionDate": "2026-03-15",
+    "specs": [
+     {
+      "parameter": "differential_range",
+      "min": -3000,
+      "max": 3000,
+      "unit": "V"
+     },
+     {
+      "parameter": "common_mode_range",
+      "min": -3000,
+      "max": 3000,
+      "unit": "V"
+     },
+     {
+      "parameter": "bandwidth",
+      "value": 100,
+      "unit": "MHz"
+     },
+     {
+      "parameter": "rise_time",
+      "value": 3.5,
+      "unit": "ns"
+     },
+     {
+      "parameter": "cmrr",
+      "value": 70,
+      "unit": "dB",
+      "condition": "at 1 MHz"
+     }
+    ],
+    "source": {
+     "title": "HVD-3000 datasheet (fictional)",
+     "url": "https://example.invalid/datasheets/hvd-3000",
+     "locator": "Table 1"
+    }
+   }
+  },
+  {
+   "id": "card-0052",
+   "type": "product",
+   "key": "ipr-1000",
+   "title": "IPR-1000 isolated probe-like accessory",
+   "version": "1",
+   "fields": {
+    "type": "instrument",
+    "name": "IPR-1000 isolated probe-like accessory",
+    "productLine": "probe-like",
+    "versionDate": "2026-06-20",
+    "specs": [
+     {
+      "parameter": "differential_range",
+      "min": -50,
+      "max": 50,
+      "unit": "V"
+     },
+     {
+      "parameter": "common_mode_range",
+      "min": -2000,
+      "max": 2000,
+      "unit": "V"
+     },
+     {
+      "parameter": "bandwidth",
+      "value": 1,
+      "unit": "GHz"
+     },
+     {
+      "parameter": "rise_time",
+      "value": 0.35,
+      "unit": "ns"
+     },
+     {
+      "parameter": "cmrr",
+      "value": 120,
+      "unit": "dB",
+      "condition": "at 100 MHz"
+     }
+    ],
+    "source": {
+     "title": "IPR-1000 datasheet (fictional)",
+     "url": "https://example.invalid/datasheets/ipr-1000",
+     "locator": "Table 1"
+    }
+   }
+  },
+  {
+   "id": "card-0053",
+   "type": "product",
+   "key": "cp-500",
+   "title": "CP-500 current probe-like accessory",
+   "version": "1",
+   "fields": {
+    "type": "instrument",
+    "name": "CP-500 current probe-like accessory",
+    "productLine": "probe-like",
+    "versionDate": "2026-02-11",
+    "specs": [
+     {
+      "parameter": "current_range",
+      "min": -500,
+      "max": 500,
+      "unit": "A"
+     },
+     {
+      "parameter": "bandwidth",
+      "value": 50,
+      "unit": "MHz"
+     },
+     {
+      "parameter": "rise_time",
+      "value": 7,
+      "unit": "ns"
+     }
+    ],
+    "source": {
+     "title": "CP-500 datasheet (fictional)",
+     "url": "https://example.invalid/datasheets/cp-500",
+     "locator": "Table 1"
+    }
+   }
+  },
+  {
+   "id": "card-0054",
+   "type": "mapping",
+   "key": "map-sic-dpt-sx-1000",
+   "title": "req-sic-dpt x sx-1000",
+   "version": "1",
+   "fields": {
+    "requirement": "req-sic-dpt",
+    "product": "sx-1000",
+    "verdict": "full",
+    "reviewStatus": "confirmed",
+    "basis": "bandwidth 1 GHz, sample rate 5 GS/s and rise time 350 ps all meet the requirement with headroom.",
+    "judgedBy": "reviewer",
+    "date": "2026-09-01"
+   }
+  },
+  {
+   "id": "card-0055",
+   "type": "mapping",
+   "key": "map-sic-vds-hvd-1500",
+   "title": "req-sic-vds x hvd-1500",
+   "version": "1",
+   "fields": {
+    "requirement": "req-sic-vds",
+    "product": "hvd-1500",
+    "verdict": "partial",
+    "reviewStatus": "confirmed",
+    "basis": "Covers 1500 V without the 20 % headroom; bandwidth meets 200 MHz without headroom.",
+    "judgedBy": "reviewer",
+    "date": "2026-10-15"
+   }
+  },
+  {
+   "id": "card-0056",
+   "type": "mapping",
+   "key": "map-ctrl-decode-sx-2500",
+   "title": "req-ctrl-decode x sx-2500",
+   "version": "1",
+   "fields": {
+    "requirement": "req-ctrl-decode",
+    "product": "sx-2500",
+    "verdict": "none",
+    "reviewStatus": "overridden",
+    "basis": "No protocol decode data on the base instrument.",
+    "judgedBy": "reviewer",
+    "date": "2026-10-20",
+    "reason": "Decode needs the serial decode option; the base unit alone does not decode."
+   }
+  },
+  {
+   "id": "card-0057",
+   "type": "mapping",
+   "key": "map-sic-dpt-ipr-1000",
+   "title": "req-sic-dpt x ipr-1000",
+   "version": "1",
+   "fields": {
+    "requirement": "req-sic-dpt",
+    "product": "ipr-1000",
+    "verdict": "partial",
+    "reviewStatus": "rejected",
+    "basis": "Probe bandwidth and rise time meet the requirement; sample rate needs a scope-like instrument.",
+    "judgedBy": "reviewer",
+    "date": "2026-10-20",
+    "reason": "An isolated probe alone is not a double-pulse setup; track the solution kit instead."
+   }
+  },
+  {
+   "id": "card-0058",
+   "type": "note",
+   "key": "unrelated-note",
+   "title": "A card of another type",
+   "version": "1",
+   "fields": {
+    "text": "Ignored by the dashboard."
+   }
+  }
+ ]
+}

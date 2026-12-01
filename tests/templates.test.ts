@@ -41,10 +41,12 @@ for (const [name, root] of Object.entries(templates)) {
 
 test('the repository contains only synthetic, public-safe examples', () => {
   const hosts = /\bhttps?:\/\/([a-z\d.-]+)/gi;
-  const allowedHosts = new Set(['github.com', 'json-schema.org', 'example.invalid', 'nodejs.org', 'www.python.org']);
+  // Public Cloudflare API and documentation hosts are allowed for the knowledge dashboard's deploy code and docs.
+  const allowedHosts = new Set(['github.com', 'json-schema.org', 'example.invalid', 'nodejs.org', 'www.python.org',
+    'api.cloudflare.com', 'developers.cloudflare.com']);
   const ipv4 = /\b(?:\d{1,3}\.){3}\d{1,3}\b/;
   for (const file of walk(repo)) {
-    if (!/\.(?:md|json|ts|mjs|py|txt|yml)$/.test(file) || file.endsWith('package-lock.json')) continue;
+    if (!/\.(?:md|json|ts|mjs|py|txt|yml|html|js|css)$/.test(file) || file.endsWith('package-lock.json')) continue;
     const text = readFileSync(file, 'utf8');
     const where = relative(repo, file);
     for (const [, host] of text.matchAll(hosts)) assert.ok(allowedHosts.has(host.toLowerCase()), `${where} links ${host}`);
