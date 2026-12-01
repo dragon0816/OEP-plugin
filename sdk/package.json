@@ -1,0 +1,41 @@
+{
+  "name": "@oep/plugin-sdk",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Types, JSON Schema, validator and packer for OEP plugins (oep.plugin/v1).",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24"
+  },
+  "bin": {
+    "oep-plugin": "dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./schema/manifest.schema.json": "./schema/manifest.schema.json",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "schema",
+    "python",
+    "README.md"
+  ],
+  "oep": {
+    "sdkVersion": "0.1.0",
+    "contractVersion": "1.0.0",
+    "hostCompatibility": ">=1.0.15 <2.0.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "fflate": "0.8.3",
+    "semver": "7.7.2"
+  }
+}
