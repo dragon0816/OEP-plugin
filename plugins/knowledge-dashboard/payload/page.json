@@ -1,0 +1,11 @@
+{
+  "format": "oep.plugin.page/v1",
+  "paragraphs": ["page.instructions", "page.review", "page.deploy", "page.next"],
+  "actions": [
+    {
+      "worker": "community.knowledge-dashboard.compile",
+      "labelKey": "action.compile",
+      "reviewType": "community.knowledge-dashboard.mapping-review"
+    }
+  ]
+}

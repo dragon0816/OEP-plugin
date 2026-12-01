@@ -1,0 +1,3 @@
+{
+  "fields": ["cardType", "id", "requirement", "product", "verdict", "basis", "reviewStatus", "judgedBy", "date", "reason"]
+}

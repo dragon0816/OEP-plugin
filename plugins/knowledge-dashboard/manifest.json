@@ -1,0 +1,60 @@
+{
+  "format": "oep.plugin/v1",
+  "id": "community.knowledge-dashboard",
+  "version": "0.1.0",
+  "name": { "en": "Knowledge Dashboard", "zh-TW": "知識庫儀表板" },
+  "publisher": "OEP-plugin community",
+  "category": "dashboard",
+  "oepCompatibility": ">=1.0.15 <2.0.0",
+  "events": [
+    {
+      "type": "community.knowledge-dashboard.compiled",
+      "description": { "en": "The dashboard data was compiled from a knowledge edition", "zh-TW": "已從知識庫版本編譯儀表板資料" },
+      "importance": "normal",
+      "handler": { "kind": "owner" }
+    },
+    {
+      "type": "community.knowledge-dashboard.mappings-pending",
+      "description": { "en": "Product mappings are waiting to be proposed for review", "zh-TW": "有產品對應等待送審" },
+      "importance": "normal",
+      "handler": { "kind": "owner" }
+    },
+    {
+      "type": "community.knowledge-dashboard.validation-failed",
+      "description": { "en": "The edition has dashboard validation errors", "zh-TW": "知識庫版本有儀表板驗證錯誤" },
+      "importance": "important",
+      "handler": { "kind": "owner" }
+    }
+  ],
+  "permissions": {
+    "operations": ["worker.run", "progress.emit", "review.submit", "data.read", "data.write"],
+    "dataScope": "plugin-workspace",
+    "workers": ["community.knowledge-dashboard.compile"],
+    "modelBroker": "approved-gateway",
+    "sourceBroker": "approved-sources"
+  },
+  "components": {
+    "skills": [],
+    "workflows": [],
+    "pythonWorkers": [
+      { "id": "community.knowledge-dashboard.compile", "version": "0.1.0", "entry": "worker.py", "timeoutMs": 300000 }
+    ],
+    "dataSchemas": [
+      { "id": "community.knowledge-dashboard.mapping-schema", "version": "1.0.0", "entry": "review-schema.json" }
+    ],
+    "pages": [
+      {
+        "id": "community.knowledge-dashboard.page",
+        "version": "0.1.0",
+        "entry": "page.json",
+        "titleKey": "page.title",
+        "strings": { "en": "en.json", "zh-TW": "zh-TW.json" }
+      }
+    ],
+    "panels": [],
+    "reviewTypes": [
+      { "id": "community.knowledge-dashboard.mapping-review", "version": "1.0.0", "schema": "community.knowledge-dashboard.mapping-schema" }
+    ],
+    "collections": []
+  }
+}
