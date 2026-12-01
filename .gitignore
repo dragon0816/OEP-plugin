@@ -1,0 +1,7 @@
+node_modules/
+dist/
+sdk/dist/
+*.oepplugin
+__pycache__/
+*.pyc
+.tmp/

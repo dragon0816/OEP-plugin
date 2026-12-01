@@ -1,0 +1,29 @@
+{
+  "name": "oep-plugin-workspace",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Authoring home for OEP plugins: SDK, templates, developer Skill and docs.",
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "sdk"
+  ],
+  "scripts": {
+    "oep-plugin": "node sdk/src/cli.ts",
+    "lint": "node scripts/lint.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "build": "npm run build -w @oep/plugin-sdk",
+    "test": "node --test sdk/test/*.test.ts tests/*.test.ts",
+    "validate:templates": "node sdk/src/cli.ts validate templates/hello && node sdk/src/cli.ts validate templates/knowledge",
+    "skill:pack": "node scripts/pack-skill.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "24.12.4",
+    "@types/semver": "7.7.0",
+    "fflate": "0.8.3",
+    "typescript": "6.0.3"
+  }
+}

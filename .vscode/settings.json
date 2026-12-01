@@ -1,0 +1,8 @@
+{
+  "json.schemas": [
+    {
+      "fileMatch": ["templates/*/manifest.json", "plugins/*/manifest.json"],
+      "url": "./sdk/schema/manifest.schema.json"
+    }
+  ]
+}
